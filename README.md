@@ -65,6 +65,18 @@ Türkçe, mobil uyumlu finans hesaplama uygulaması. Kredi, birikim, yatırım v
 
 Production ortamında `UPSTASH_REDIS_REST_URL` ve `UPSTASH_REDIS_REST_TOKEN` yoksa uygulama kalıcı storage yerine read-only seed snapshot kullanır.
 
+## Enflasyon Verisi
+
+`src/data/inflation.json` dosyasındaki dört aylık seri TCMB EVDS'den gelir. TÜFE ve çekirdek B endekslerini TÜİK, 12 ay sonrası enflasyon beklentilerini TCMB yayımlar.
+
+Veriyi güncellemek için [EVDS](https://evds3.tcmb.gov.tr/) hesabından alınan anahtarı `.env.local` dosyasına `TCMB_EVDS_API_KEY=` satırıyla ekle ve çalıştır:
+
+```bash
+python scripts/update_inflation_data.py
+```
+
+Betik ek paket istemez (Python 3.10+). Eksik ay, geçersiz değer veya kaybolan geçmiş veri görürse dosyayı değiştirmez.
+
 ## Geliştirme
 
 Gereksinim:

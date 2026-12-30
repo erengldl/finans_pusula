@@ -24,6 +24,8 @@ jobs:
         run: npm run typecheck
       - name: Birim testleri
         run: npm test
+      - name: Veri betiği testleri
+        run: python3 -m unittest discover -s scripts
       - name: Tarayıcıyı kur
         run: npx playwright install --with-deps chromium
       - name: Build ve uçtan uca testler
