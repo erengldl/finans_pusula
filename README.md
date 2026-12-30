@@ -77,6 +77,22 @@ python scripts/update_inflation_data.py
 
 Betik ek paket istemez (Python 3.10+). Eksik ay, geçersiz değer veya kaybolan geçmiş veri görürse dosyayı değiştirmez.
 
+## Tahminler Ne Kadar Tuttu?
+
+`scripts/backtest_inflation.py` her ay "12 ay sonra yıllık TÜFE kaç olur?" sorusunu üç yöntemle yanıtlar ve gerçekleşenle karşılaştırır. Yöntemler yalnızca tahmin ayından önceki TÜFE'yi görür.
+
+30 Aralık 2026 verisiyle ortalama mutlak hata, puan. Parantez içi ortalama yön: eksi, tahminin düşük kaldığını gösterir.
+
+| Yöntem | Tümü (155 ay) | Ocak 2014 - Ekim 2021 (94 ay) | Kasım 2021 - Kasım 2026 (61 ay) |
+|---|---|---|---|
+| Son yıllık TÜFE aynen devam eder | 12,11 (-1,99) | 3,98 (-1,28) | 24,64 (-3,09) |
+| Trend modeli (0,6 / 0,4) | 12,73 (-1,16) | 4,30 (-1,09) | 25,71 (-1,25) |
+| TCMB Piyasa Katılımcıları Anketi | 11,39 (-10,72) | 4,06 (-2,96) | 22,69 (-22,69) |
+
+- Aylar tahmin edilen aya göredir. İkinci dönem, yıllık TÜFE'nin bir daha %20'nin altına inmediği ilk ayda başlar.
+- Art arda gelen tahminler aynı ayları paylaşır. 155 ay, 155 bağımsız gözlem değildir ve küçük farklar rastlantı olabilir.
+- Trend modelinin ağırlıkları bu veriyle ayarlanmadı, olduğu gibi sınandı.
+
 ## Geliştirme
 
 Gereksinim:
