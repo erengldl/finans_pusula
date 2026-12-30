@@ -12,6 +12,17 @@ describe("Turkish number input", () => {
     expect(parseTurkishNumber("1.250.000")).toBe(1_250_000);
   });
 
+  it("keeps the kuruş of an amount instead of multiplying it", () => {
+    expect(formatNumberInput("10.000,00")).toBe("10.000,00");
+    expect(formatNumberInput("1500,505")).toBe("1.500,50");
+    expect(formatNumberInput(",5")).toBe("0,5");
+    expect(parseTurkishNumber("1.500,50")).toBe(1500.5);
+
+    // Tuş tuş yazarken virgül kaybolursa kuruş liraya karışır.
+    const typed = [..."1500,50"].reduce((text, key) => formatNumberInput(text + key), "");
+    expect(typed).toBe("1.500,50");
+  });
+
   it("accepts a comma or the keyboard's dot as the decimal mark", () => {
     expect(formatNumberInput("4,253", 2)).toBe("4,25");
     expect(formatNumberInput("4.2", 2)).toBe("4,2");

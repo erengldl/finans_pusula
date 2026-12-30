@@ -6,7 +6,7 @@ Kenara konan para bugün ne kadar eder, enflasyon tahminleri ne kadar tuttu, kre
 
 - Production deployment Vercel üzerinde çalışır.
 - Canonical/base URL `NEXT_PUBLIC_SITE_URL` ile belirlenir.
-- Ortalama kredi faizi TCMB verisidir.
+- Ortalama kredi ve mevduat faizi TCMB verisidir.
 
 ## Sayfalar
 
@@ -45,19 +45,20 @@ python scripts/update_inflation_data.py
 
 Betik ek paket istemez (Python 3.10+). Eksik ay, geçersiz değer veya kaybolan geçmiş veri görürse dosyayı değiştirmez.
 
-## Kredi Faizi Verisi
+## Kredi ve Mevduat Faizi Verisi
 
-`src/data/loan-rates.json`, TCMB'nin haftalık [Kredi Faiz Oranları](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Haftalik/Kredi+Faiz+Oranlari/) istatistiğindeki son haftayı tutar. Aynı anahtarla güncellenir:
+`src/data/loan-rates.json`, TCMB'nin haftalık [Kredi Faiz Oranları](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Haftalik/Kredi+Faiz+Oranlari/) ve [Mevduat Faiz Oranları](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Haftalik/Mevduat+Faiz+Oranlari/) istatistiklerindeki son ortak haftayı tutar. Aynı anahtarla güncellenir:
 
 ```bash
 python scripts/update_loan_rates.py
 ```
 
-| Kredi | EVDS serisi | Yıllık efektif | Aylık karşılığı |
+| Faiz | EVDS serisi | Yıllık efektif | Aylık karşılığı |
 |---|---|---|---|
 | İhtiyaç | `TP.KTF10` | %60,06 | %4,00 |
 | Taşıt | `TP.KTF11` | %44,79 | %3,13 |
 | Konut | `TP.KTF12` | %41,44 | %2,93 |
+| Mevduat, 3 aya kadar vadeli | `TP.TRY.MT02` | %44,97 | |
 
 Tablo 18 Aralık 2026 haftasına aittir. TCMB oranları yıllık efektif yayımlar, bu yüzden aylık karşılık 12'ye bölerek değil `(1 + yıllık)^(1/12) - 1` ile bulunur.
 

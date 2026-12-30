@@ -1,6 +1,6 @@
 import unittest
 
-from update_loan_rates import latest_common_week, parse_weekly
+from update_loan_rates import SERIES, latest_common_week, parse_weekly
 
 
 def payload(*rows):
@@ -8,6 +8,9 @@ def payload(*rows):
 
 
 class LoanRatesTest(unittest.TestCase):
+    def test_includes_the_deposit_rate_the_savings_plan_starts_from(self):
+        self.assertEqual(SERIES["deposit"], "TP.TRY.MT02")
+
     def test_converts_dates_and_skips_unpublished_weeks(self):
         result = parse_weekly(payload(("18-12-2026", "60.06"), ("25-12-2026", None)), "TP.X")
         self.assertEqual(result, {"2026-12-18": 60.06})

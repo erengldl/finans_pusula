@@ -21,6 +21,7 @@ const sources = [
   ["Tüketici fiyatları (TÜFE)", "TÜİK", formatPeriod(cpiPeriods[cpiPeriods.length - 1])],
   ["12 ay sonrası enflasyon beklentisi", "TCMB Piyasa Katılımcıları Anketi", formatPeriod(lastSurvey)],
   ["Ortalama kredi faizi", "TCMB, bankaların o hafta açtığı krediler", loanRateWeekLabel],
+  ["Ortalama mevduat faizi", "TCMB, 3 aya kadar vadeli TL mevduat", loanRateWeekLabel],
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -64,7 +65,8 @@ export default function MethodPage() {
           <a href={inflationData.sourceUrl} className="underline underline-offset-4">
             TCMB EVDS
           </a>{" "}
-          üzerinden alındı. Enflasyon verisi {formatDateLabel(inflationData.updatedAt)}, kredi faizi{" "}
+          üzerinden alındı. Enflasyon verisi {formatDateLabel(inflationData.updatedAt)}, kredi ve mevduat
+          faizi{" "}
           {formatDateLabel(loanRates.updatedAt)} tarihinde indirildi.
         </p>
       </Section>
@@ -103,12 +105,18 @@ export default function MethodPage() {
 
       <Section title="Birikim ve kredi">
         <p>
-          Yıllık getiri bileşik kabul edilir ve aylığa çevrilir. Seçtiğin enflasyon her yıl aynı kalırsa
-          paranın bugünkü karşılığı hesaplanır.
+          Yıllık getiri bileşik kabul edilir ve aylığa çevrilir. Başlangıçtaki oran, TCMB’nin yıllık
+          bileşik yayımladığı ortalama mevduat faizidir. Seçtiğin enflasyon her yıl aynı kalırsa paranın
+          bugünkü karşılığı hesaplanır.
         </p>
         <p>
           Kredi eşit taksitli hesaplanır. TCMB faizi yıllık bileşik yayımlar, burada aylık karşılığı
           kullanılır.
+        </p>
+        <p>
+          İhtiyaç kredisinde vade uyarısı BDDK’nın 17 Aralık 2026 tarihli 11620 sayılı kararına dayanır:
+          250.000 TL’ye kadar en çok 36 ay, üstünde 24 ay. Taşıt ve konut kredisinin vade sınırı
+          gösterilmez.
         </p>
       </Section>
 
@@ -117,7 +125,7 @@ export default function MethodPage() {
           <li>TÜFE ortalama bir sepettir. Senin harcaman farklıysa enflasyonun da farklıdır.</li>
           <li>Kredi faizi ortalamadır, bankanın sana vereceği teklif değildir.</li>
           <li>Kredi hesabına faizden alınan vergiler dahil değildir.</li>
-          <li>Birikim hesabı stopajı düşmez, net getiri oranını yazman gerekir.</li>
+          <li>Ortalama mevduat faizi vergi öncesidir. Birikim hesabı stopajı düşmez, net oranı yazman gerekir.</li>
           <li>Enflasyon her yıl aynı kalmaz. Uzun vadeli sonuçlar kabaca yön gösterir.</li>
         </ul>
       </Section>

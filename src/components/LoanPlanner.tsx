@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { AverageRateHint } from "@/components/AverageRateHint";
 import {
   defaultInflationSelection,
   getSelectedInflationRate,
@@ -13,8 +14,7 @@ import { SegmentedControl } from "@/components/SegmentedControl";
 import { calculateLoan, type LoanResult, type LoanType } from "@/lib/finance";
 import { getFieldErrors, toLoanInput } from "@/lib/form-utils";
 import { formatCurrency, formatNumber, formatPercent } from "@/lib/formatters";
-import { getSeedLoanReferenceRate, isLoanRateStale, loanRateWeekLabel } from "@/lib/loan-market-data";
-import { useIsClient } from "@/lib/use-is-client";
+import { getPersonalLoanMaxMonths, getSeedLoanReferenceRate } from "@/lib/loan-market-data";
 import { loanSchema } from "@/lib/validation";
 
 const loanTypes = [
@@ -34,7 +34,6 @@ export function LoanPlanner() {
   const [monthlyRate, setMonthlyRate] = useState(averageRateText("personal"));
   const [extraFees, setExtraFees] = useState("0");
   const [inflation, setInflation] = useState(defaultInflationSelection);
-  const isStale = useIsClient() && isLoanRateStale(new Date());
   const average = averageRateText(loanType);
   const form = loanSchema.safeParse({
     loanType,
@@ -46,6 +45,10 @@ export function LoanPlanner() {
     inflationRate: getSelectedInflationRate(inflation),
   });
   const errors = getFieldErrors(form.error);
+  const maxMonths =
+    form.success && loanType === "personal"
+      ? getPersonalLoanMaxMonths(form.data.principal)
+      : undefined;
 
   function changeLoanType(next: LoanType) {
     // Elle yazılan oran korunur, dokunulmamış ortalama yeni türün ortalamasına geçer.
@@ -78,9 +81,18 @@ export function LoanPlanner() {
           id="months"
           label="Vade"
           unit="ay"
+          decimals={2}
           value={months}
           onValueChange={setMonths}
           error={errors.months}
+          hint={
+            maxMonths && Number(months) > maxMonths ? (
+              <span role="status" className="block font-medium text-negative">
+                Bu tutarda ihtiyaç kredisi en çok {maxMonths} ay olabilir (BDDK kararı, 17 Aralık
+                2026).
+              </span>
+            ) : null
+          }
         />
         <NumberField
           id="monthlyRate"
@@ -91,23 +103,12 @@ export function LoanPlanner() {
           onValueChange={setMonthlyRate}
           error={errors.monthlyRate}
           hint={
-            <>
-              Bankaların ortalaması %{average}. Kaynak: TCMB, {loanRateWeekLabel}.
-              {isStale ? (
-                <span role="status" className="block font-medium text-negative">
-                  Bu oran güncel olmayabilir.
-                </span>
-              ) : null}
-              {monthlyRate === average ? null : (
-                <button
-                  type="button"
-                  onClick={() => setMonthlyRate(average)}
-                  className="block min-h-11 cursor-pointer font-medium text-foreground underline underline-offset-4"
-                >
-                  Ortalamayı kullan
-                </button>
-              )}
-            </>
+            <AverageRateHint
+              isAverage={monthlyRate === average}
+              onUseAverage={() => setMonthlyRate(average)}
+            >
+              Bankaların ortalaması %{average}.
+            </AverageRateHint>
           }
         />
         <NumberField

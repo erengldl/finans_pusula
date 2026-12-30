@@ -20,6 +20,14 @@ const loanRateDate = `${loanRates.weekEnding}T12:00:00+03:00`;
 
 export const loanRateWeekLabel = `${formatDateLabel(loanRateDate)} haftası`;
 
+/** Üç aya kadar vadeli TL mevduatın ortalaması. TCMB bunu da yıllık bileşik ve vergi öncesi yayımlar. */
+export const averageDepositRate = loanRates.rates.deposit.annualEffectiveRate;
+
+/** BDDK'nın 17.12.2026 tarihli 11620 sayılı kararı. Taşıt ve konut kredisinin sınırı burada yok. */
+export function getPersonalLoanMaxMonths(principal: number) {
+  return principal <= 250_000 ? 36 : 24;
+}
+
 /** 45 gün, ayda bir güncellemeye ve TCMB'nin bir haftalık yayın gecikmesine yeter. */
 export function isLoanRateStale(now: Date, rateDate = loanRateDate) {
   return now.getTime() - new Date(rateDate).getTime() > 45 * DAY_MS;

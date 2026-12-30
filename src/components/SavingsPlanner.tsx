@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ZodError } from "zod";
 
+import { AverageRateHint } from "@/components/AverageRateHint";
 import {
   defaultInflationSelection,
   getSelectedInflationRate,
@@ -26,7 +27,9 @@ import {
   formatCompactCurrency,
   formatCurrency,
   formatDurationFromMonths,
+  formatNumber,
 } from "@/lib/formatters";
+import { averageDepositRate } from "@/lib/loan-market-data";
 import { formatPeriod } from "@/lib/purchasing-power";
 import { useIsClient } from "@/lib/use-is-client";
 import { regularGrowthSchema, targetGrowthSchema } from "@/lib/validation";
@@ -43,6 +46,9 @@ const REAL = { key: "realValue", label: "Bugünün parasıyla", color: "var(--ch
 const PAID_LABEL = "Yatırdığın";
 const TARGET = { key: "goal", label: "Hedefin", color: "var(--foreground)", dash: "7 5" };
 
+const AVERAGE_RATE = formatNumber(averageDepositRate, 2);
+const LONG_PLAN_MONTHS = 24;
+
 /** Bu aydan başlayan 12 ay, "2026-12" biçiminde. */
 function getUpcomingMonths(now: Date) {
   return Array.from({ length: 12 }, (_, offset) => {
@@ -57,7 +63,7 @@ export function SavingsPlanner() {
   const [initialAmount, setInitialAmount] = useState("25.000");
   const [monthlyContribution, setMonthlyContribution] = useState("5.000");
   const [targetAmount, setTargetAmount] = useState("250.000");
-  const [annualRate, setAnnualRate] = useState("30");
+  const [annualRate, setAnnualRate] = useState(AVERAGE_RATE);
   const [years, setYears] = useState("5");
   const [inflation, setInflation] = useState(defaultInflationSelection);
   const [kind, setKind] = useState<GrowthKind>("compound");
@@ -143,13 +149,22 @@ export function SavingsPlanner() {
             value={annualRate}
             onValueChange={setAnnualRate}
             error={errors.annualRate}
-            hint="%30 örnektir. Bankanın sana verdiği net oranı yaz."
+            hint={
+              <AverageRateHint
+                isAverage={annualRate === AVERAGE_RATE}
+                onUseAverage={() => setAnnualRate(AVERAGE_RATE)}
+              >
+                Bankaların 3 aya kadar mevduat ortalaması %{AVERAGE_RATE}, vergi öncesi. Eline geçen
+                net oran daha düşüktür, biliyorsan onu yaz.
+              </AverageRateHint>
+            }
           />
           {mode === "regular" ? (
             <NumberField
               id="years"
               label="Süre"
               unit="yıl"
+              decimals={2}
               value={years}
               onValueChange={setYears}
               error={errors.years}
@@ -272,6 +287,7 @@ function RegularResult({
         Hesapta {formatCurrency(result.futureValue)} görürsün, bunun{" "}
         {formatCurrency(result.totalContributions)} kadarını sen yatırmış olursun.
       </p>
+      <LongPlanNote months={result.monthly.length} />
       <div className="mt-8">
         <TrendChart
           label="Birikimin yıllara göre gidişi"
@@ -343,6 +359,7 @@ function TargetResult({
         olması gerekiyor. Kendi cebinden koyacağın toplam{" "}
         <strong>{formatCurrency(result.totalContributions)}</strong>.
       </p>
+      <LongPlanNote months={result.monthsToTarget ?? 0} />
       <div className="mt-8">
         <TrendChart
           label="Birikimin bugünün parasıyla hedefe yaklaşması"
@@ -373,6 +390,15 @@ function TargetResult({
       </details>
     </>
   );
+}
+
+function LongPlanNote({ months }: { months: number }) {
+  return months > LONG_PLAN_MONTHS ? (
+    <p className="mt-2 max-w-[38rem] text-muted-foreground">
+      Hesap, getirinin hep aynı kalacağını varsayar. Faiz bu kadar uzun süre aynı düzeyde
+      kalmayabilir, daha düşük bir oranla da dene.
+    </p>
+  ) : null;
 }
 
 function GrowthTable({

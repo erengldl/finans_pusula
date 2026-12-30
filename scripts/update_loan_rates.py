@@ -1,4 +1,4 @@
-"""TCMB'nin haftalık ortalama kredi faizlerini çeker ve src/data/loan-rates.json dosyasına yazar.
+"""TCMB'nin haftalık ortalama kredi ve mevduat faizlerini çeker ve src/data/loan-rates.json dosyasına yazar.
 
 Oranlar yıllık efektiftir ve yalnızca faizi kapsar, vergi ile masraf içermez.
 
@@ -15,7 +15,12 @@ from update_inflation_data import ROOT, fetch, read_api_key
 
 DATA_FILE = ROOT / "src" / "data" / "loan-rates.json"
 
-SERIES = {"personal": "TP.KTF10", "vehicle": "TP.KTF11", "mortgage": "TP.KTF12"}
+SERIES = {
+    "personal": "TP.KTF10",
+    "vehicle": "TP.KTF11",
+    "mortgage": "TP.KTF12",
+    "deposit": "TP.TRY.MT02",  # 3 aya kadar vadeli TL mevduat
+}
 
 
 def parse_weekly(payload, code):
@@ -33,10 +38,10 @@ def parse_weekly(payload, code):
 
 
 def latest_common_week(series):
-    """Üç kredi türünün de yayımlandığı son haftayı verir."""
+    """Bütün serilerin yayımlandığı son haftayı verir."""
     weeks = set.intersection(*(set(values) for values in series.values()))
     if not weeks:
-        raise ValueError("üç kredi türünün ortak haftası yok")
+        raise ValueError("serilerin ortak haftası yok")
     return max(weeks)
 
 
@@ -50,7 +55,7 @@ def main():
         }
         week = latest_common_week(series)
     except (OSError, KeyError, ValueError) as error:
-        sys.exit(f"Kredi faizi alınamadı veya bozuk, dosya değişmedi. {error}")
+        sys.exit(f"Faizler alınamadı veya bozuk, dosya değişmedi. {error}")
 
     rates = {
         name: {"code": code, "annualEffectiveRate": series[name][week]}

@@ -79,9 +79,84 @@ test("the timeline follows the pointer and the typed amount", async ({ page }) =
   ).toBeVisible();
 });
 
+test("an amount with kuruş is not inflated while typing or pasting", async ({ page }) => {
+  await page.goto("/");
+  const amount = page.getByLabel("Kenara konan tutar, TL");
+
+  await amount.fill("");
+  await amount.pressSequentially("1500,50");
+  await expect(amount).toHaveValue("1.500,50");
+  await amount.fill("10.000,00");
+  await expect(amount).toHaveValue("10.000,00");
+
+  await page.getByRole("textbox", { name: "Süre" }).fill("2.5");
+  await expect(page.getByText("Süreyi tam yıl olarak yaz.")).toBeVisible();
+});
+
+test("the chosen month and amount survive a reload and can be shared", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.getByLabel("Kenara konan tutar, TL").fill("2500,50");
+  await monthSlider(page).press("Home");
+  await expect(page).toHaveURL(/\?ay=2005-01&tutar=2500%2C50$/);
+
+  await page.reload();
+  await expect(page.getByLabel("Kenara konan tutar, TL")).toHaveValue("2.500,50");
+  await expect(monthSlider(page)).toHaveAttribute("aria-valuetext", /^Ocak 2005,/);
+
+  await page.getByRole("button", { name: "Bağlantıyı kopyala" }).click();
+  await expect(page.getByText("Bağlantı kopyalandı")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+});
+
+test("a broken shared link falls back to the example", async ({ page }) => {
+  await page.goto("/?ay=1999-01&tutar=abc");
+  await expect(page.getByLabel("Kenara konan tutar, TL")).toHaveValue("10.000");
+  await expect(monthSlider(page)).not.toHaveAttribute("aria-valuetext", /^Ocak 2005,/);
+});
+
+test("the home page leads to the report card", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("main").getByRole("link", { name: /karne/i }).click();
+  await expect(page).toHaveURL(/\/karne$/);
+});
+
+test("savings plan starts from the TCMB deposit average and warns on long plans", async ({ page }) => {
+  await page.goto("/");
+  const plan = page.locator("#birikim");
+  const rate = page.getByLabel("Yıllık getiri");
+  const average = loanRates.rates.deposit.annualEffectiveRate.toLocaleString("tr-TR");
+  const longPlan = plan.getByText(/düzeyde kalmayabilir/);
+
+  await expect(rate).toHaveValue(average);
+  await expect(plan.getByText(/vergi öncesi.+Kaynak: TCMB, .+ haftası/)).toBeVisible();
+  await expect(longPlan).toBeVisible();
+  await page.getByRole("textbox", { name: "Süre" }).fill("2");
+  await expect(longPlan).toHaveCount(0);
+
+  await rate.fill("20");
+  await plan.getByRole("button", { name: "Ortalamayı kullan" }).click();
+  await expect(rate).toHaveValue(average);
+});
+
+test("loan page warns when a personal loan is longer than the BDDK limit", async ({ page }) => {
+  await page.goto("/kredi");
+  const warning = page.getByText(/en çok 24 ay/);
+
+  await expect(warning).toHaveCount(0);
+  await page.getByLabel("Kredi tutarı").fill("250001");
+  await expect(warning).toBeVisible();
+  // Sınır yalnızca ihtiyaç kredisi için doğrulandı, hesap yine yapılır.
+  await expect(page.getByRole("status").last()).toContainText("36 ay boyunca");
+  await page.getByText("Taşıt", { exact: true }).click();
+  await expect(warning).toHaveCount(0);
+});
+
 test("savings plan starts with an example, reacts to input and explains errors", async ({ page }) => {
   await page.goto("/");
-  const result = page.locator("#birikim").getByRole("status");
+  const result = page.locator("#birikim").getByRole("status").last();
   const duration = page.getByRole("textbox", { name: "Süre" });
 
   await expect(result).toContainText("5 yıl sonra, bugünün parasıyla");
@@ -107,7 +182,7 @@ test("savings plan finds when a target is reached", async ({ page }) => {
   await page.getByLabel("Hedefin, bugünün parasıyla").fill("85000");
   await page.getByLabel("Yıllık getiri").fill("0");
   await page.getByLabel("Kendi yıllık enflasyon tahminin, yüzde").fill("0");
-  await expect(page.locator("#birikim").getByRole("status")).toContainText("1 yıl");
+  await expect(page.locator("#birikim").getByRole("status").last()).toContainText("1 yıl");
 
   await page.getByLabel("Her ay ekleyeceğin tutar").fill("0");
   await expect(page.getByText("Bu planla hedefe ulaşamıyorsun")).toBeVisible();
@@ -131,7 +206,7 @@ test("loan page uses the TCMB average until the visitor types a rate", async ({ 
   // 100.000 TL, 12 ay, aylık %2: 100000 * 0,02 * 1,02^12 / (1,02^12 - 1)
   await page.getByLabel("Kredi tutarı").fill("100000");
   await page.getByLabel("Vade").fill("12");
-  await expect(page.getByRole("status")).toContainText("9.456 TL");
+  await expect(page.getByRole("status").last()).toContainText("9.456 TL");
 
   await page.getByText("Ay ay ödeme planı").click();
   await expect(page.getByRole("table").getByRole("row")).toHaveCount(13);
