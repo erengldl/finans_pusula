@@ -9,10 +9,11 @@ export default defineConfig({
     trace: "on-first-retry",
   },
   webServer: {
-    command: "npm run dev -- --port 3000",
+    // Geliştirme sunucusu ilk açılışta derleme yaptığı için PDF testleri kararsızdı.
+    command: "npm run build && npm run start -- --port 3000",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
   },
   projects: [
     {
