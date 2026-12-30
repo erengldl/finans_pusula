@@ -53,6 +53,7 @@ export type InflationReferencePreset = {
   sourceLabel: string;
   sourceUrl: string;
   description: string;
+  pastErrorLabel?: string;
 };
 
 export type ReferenceOverview = {
@@ -187,6 +188,7 @@ export const inflationReferencePresets: InflationReferencePreset[] = [
       "https://www.tcmb.gov.tr/",
     description:
       "TCMB piyasa beklentisinin daha hızlı normalleşmeye işaret ettiği alt bant senaryosu.",
+    pastErrorLabel: inflationModels.find((item) => item.id === "market-expectation")?.pastErrorLabel,
   },
   {
     id: "inflation-base",
@@ -206,6 +208,7 @@ export const inflationReferencePresets: InflationReferencePreset[] = [
       "https://veriportali.tuik.gov.tr/",
     description:
       "Son resmi TÜFE ile son aylardaki ivmeyi birlikte okuyarak oluşturulan varsayılan karşılaştırma seviyesi.",
+    pastErrorLabel: inflationModels.find((item) => item.id === "smoothed-trend")?.pastErrorLabel,
   },
   {
     id: "inflation-sticky",
@@ -225,6 +228,7 @@ export const inflationReferencePresets: InflationReferencePreset[] = [
       "https://www.tcmb.gov.tr/",
     description:
       "Reel sektörün daha katı fiyatlama davranışını yansıtan ve nominal hedefleri hızla büyüten üst bant.",
+    pastErrorLabel: inflationModels.find((item) => item.id === "sticky-sector")?.pastErrorLabel,
   },
 ];
 

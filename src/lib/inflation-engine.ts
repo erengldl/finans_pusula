@@ -1,5 +1,7 @@
+import backtest from "@/data/inflation-backtest.json";
 import inflationData from "@/data/inflation.json";
 import { annualEffectiveRateToMonthlyRate } from "@/lib/finance";
+import { formatNumber } from "@/lib/formatters";
 
 type MonthlySeries = Record<string, number>;
 
@@ -21,6 +23,7 @@ export type InflationModelDefinition = {
   sourceUrl: string;
   updatedAt: string;
   description: string;
+  pastErrorLabel: string;
 };
 
 const roundToTwo = (value: number) => Math.round(value * 100) / 100;
@@ -93,6 +96,12 @@ export function isInflationDataStale(now: Date, latestPeriod = cpiPeriod) {
   return latestPeriod < expectedPeriod;
 }
 
+function getPastErrorLabel(method: keyof typeof backtest.periods.all.methods) {
+  const { firstTarget, lastTarget, methods } = backtest.periods.all;
+
+  return `Geçmişte 12 ay sonrasını ortalama ${formatNumber(methods[method].meanAbsoluteError, 1)} puan ıskaladı (${formatPeriod(firstTarget)} - ${formatPeriod(lastTarget)})`;
+}
+
 export function getInflationModelCatalog(): InflationModelDefinition[] {
   const recentThreeMonthMonthlyAverage = average(
     [0, -1, -2].map((offset) => getIndexChange(cpi, shiftPeriod(cpiPeriod, offset), 1)),
@@ -122,6 +131,7 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "Kısa ve orta vadede daha hızlı normalleşme bekleyen baz dışı yumuşama senaryosu.",
+      pastErrorLabel: getPastErrorLabel("survey"),
     },
     {
       id: "official-cpi",
@@ -136,6 +146,7 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "En son yayımlanan resmi yıllık TÜFE oranını doğrudan baz alan referans katman.",
+      pastErrorLabel: getPastErrorLabel("lastAnnual"),
     },
     {
       id: "smoothed-trend",
@@ -152,6 +163,7 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "Son resmi oranla yakın dönem aylık ivmeyi birlikte okuyarak daha dengeli orta senaryo üretir.",
+      pastErrorLabel: getPastErrorLabel("trend"),
     },
     {
       id: "sticky-sector",
@@ -171,6 +183,7 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "Fiyatlama davranışının daha katı kaldığı ve hedeflerin nominal olarak daha hızlı büyüdüğü üst bant.",
+      pastErrorLabel: "Geçmiş hatası henüz ölçülmedi",
     },
   ];
 }

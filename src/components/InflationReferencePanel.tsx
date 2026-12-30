@@ -67,6 +67,9 @@ export function InflationReferencePanel({
                   <p className="mt-1 text-xs leading-5 text-muted-foreground">
                     {preset.sourceLabel}
                   </p>
+                  <p className="mt-1 text-xs font-medium leading-5 text-foreground">
+                    {preset.pastErrorLabel}
+                  </p>
                 </div>
                 <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
                   <p className="text-lg font-semibold text-foreground">
@@ -116,6 +119,9 @@ export function InflationReferencePanel({
               </div>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
                 {model.description}
+              </p>
+              <p className="mt-1 text-xs font-medium leading-5 text-foreground">
+                {model.pastErrorLabel}
               </p>
             </div>
           ))}

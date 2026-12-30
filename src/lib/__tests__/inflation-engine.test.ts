@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import backtest from "@/data/inflation-backtest.json";
 import inflationData from "@/data/inflation.json";
 import {
   getIndexChange,
@@ -27,6 +28,15 @@ describe("inflation data", () => {
       turkeyInflationSnapshot.officialAnnualRate,
     );
     expect(getInflationModelById("smoothed-trend")?.annualRate).toBeGreaterThan(0);
+  });
+
+  it("uses the same formulas as the Python backtest", () => {
+    expect(getInflationModelById("official-cpi")?.annualRate).toBe(
+      backtest.currentForecasts.lastAnnual,
+    );
+    expect(getInflationModelById("smoothed-trend")?.annualRate).toBe(
+      backtest.currentForecasts.trend,
+    );
   });
 
   it("warns only after the next CPI release has had time to arrive", () => {
