@@ -1,6 +1,6 @@
-# Finans Pusula
+# Enflasyon Karnesi
 
-Türkçe, mobil uyumlu finans hesaplama uygulaması. Kredi, birikim, yatırım ve enflasyon etkisini sade ekranlarla gösterir; kaynak ve metodolojiyi açık tutar.
+Kenara konan para bugün ne kadar eder, enflasyon tahminleri ne kadar tuttu, kredi gerçekte kaça gelir? Sorulara TÜİK ve TCMB verisiyle cevap veren Türkçe web sitesi. Eski adı Finans Pusula.
 
 ## Canlı Demo
 
@@ -8,36 +8,25 @@ Türkçe, mobil uyumlu finans hesaplama uygulaması. Kredi, birikim, yatırım v
 - Canonical/base URL `NEXT_PUBLIC_SITE_URL` ile belirlenir.
 - Ortalama kredi faizi TCMB verisidir.
 
-## Ekran Görüntüleri
+## Sayfalar
 
-Önerilen ekranlar:
+| Sayfa | Cevapladığı soru |
+|---|---|
+| Paranın değeri `/` | Seçilen ayda kenara konan para bugün o günün parasıyla ne kadar eder? Altındaki planlayıcı birikimi bugünün parasıyla gösterir. |
+| Karne `/karne` | Üç enflasyon tahmini 12 ay sonrasını kaç puan ıskaladı? |
+| Kredi `/kredi` | Taksit ne kadar, toplam ödeme bugünün parasıyla kaça gelir? |
+| Yöntem `/yontem` | Veri nereden geldi, nasıl hesaplandı, nerede yanılabilir? |
 
-- Ana sayfa
-- Kredi hesaplayıcı
-- Birikim / yatırım hesaplayıcısı
-- Aylık yol haritası ve PDF çıktı
-
-İstersen bu görselleri `docs/screenshots/` altında tutabilirsin.
-
-## Özellikler
-
-- Bileşik faiz, basit faiz, yatırım getirisi ve kredi hesaplayıcıları
-- Düzenli plan ve hedefe ulaşma modu
-- Katkı zamanlaması seçimi
-- Şubat / Temmuz artış modeli
-- Enflasyon etkisini bugünün parasıyla gösterme
-- Kredi için nominal ödeme, nominal toplam maliyet ve bugünkü değer karşılaştırması
-- Ay bazlı yol haritası ve PDF checklist
-- TCMB EVDS'den enflasyon ve ortalama kredi faizi verisi
-- Vercel Analytics ile gizlilik dostu event tracking
-- SEO, canonical, Open Graph, Twitter card, sitemap, robots ve manifest desteği
+Eski `/calculators/...` adresleri yeni sayfalara yönlenir. Site açık ve koyu temada, mobilde ve klavyeyle kullanılır.
 
 ## Mimari
 
 - `src/lib/finance.ts`: finans motoru ve limitler
+- `src/lib/purchasing-power.ts`: TÜFE ile alım gücü hesabı
 - `src/lib/validation.ts`: Zod şemaları
 - `src/app/`: App Router sayfaları, metadata ve özel route dosyaları
-- `src/components/`: hesaplayıcılar, paneller ve ortak UI bileşenleri
+- `src/components/`: zaman çizgisi, planlayıcılar, grafik ve form alanları
+- `src/app/globals.css`: açık ve koyu temanın renkleri
 
 ## Ortam Değişkenleri
 
@@ -125,8 +114,8 @@ npm run test:e2e
 
 Test kapsamı:
 
-- Vitest: efektif yıllık oran dönüşümü, katkı timing'i, Şubat / Temmuz artışları, yıl geçişi, limitler, hedefe ulaşamama nedenleri, kredi taksit yuvarlama ve bugünkü değer
-- Playwright: ana sayfa, dört route, kredi tipi değişimi, validation hataları, ödeme planı, PDF indirme, doğrudan route açılışı, mobil yatay taşma ve eskiyen kredi faizi uyarısı
+- Vitest: alım gücü, Türkçe sayı girişi, efektif yıllık oran dönüşümü, katkı timing'i, Şubat / Temmuz artışları, yıl geçişi, limitler, hedefe ulaşamama nedenleri, kredi taksit yuvarlama ve bugünkü değer
+- Playwright: dört sayfa ve eski adresler, zaman çizgisinin fare ve klavyeyle kullanımı, birikim ve hedef planı, kredi hesabı, hatalı giriş, iki temada mobil taşma ve eskiyen veri uyarıları
 
 ## Deployment
 

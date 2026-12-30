@@ -1,34 +1,35 @@
-import Link from "next/link";
+"use client";
 
-import { BrandLogo } from "@/components/brand/BrandLogo";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 const navItems = [
-  { href: "/calculators/compound-interest", label: "Faizli Birikim" },
-  { href: "/calculators/simple-interest", label: "Basit Faiz" },
-  { href: "/calculators/investment-return", label: "Yatırım" },
-  { href: "/calculators/loan", label: "Kredi" },
+  { href: "/", label: "Paranın değeri" },
+  { href: "/karne", label: "Karne" },
+  { href: "/kredi", label: "Kredi" },
+  { href: "/yontem", label: "Yöntem" },
 ];
 
 export function SiteHeader() {
+  const pathname = usePathname();
+
   return (
-    <header className="border-b border-border bg-background">
-      <div className="mx-auto flex min-h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" aria-label="Finans Pusula ana sayfa" className="shrink-0">
-          <BrandLogo
-            subtitle="Kredini ve birikimini sayıyla planla"
-            iconClassName="size-9"
-            subtitleClassName="hidden sm:block"
-          />
-        </Link>
-        <nav className="hidden items-center gap-1 md:flex">
-          {navItems.map((item) => (
-            <Button key={item.href} variant="ghost" size="sm" asChild>
-              <Link href={item.href}>{item.label}</Link>
-            </Button>
-          ))}
-        </nav>
-      </div>
+    <header className="wrap flex flex-wrap items-center justify-between gap-x-8 pt-4 sm:pt-5">
+      <Link href="/" className="font-display py-2 text-xl font-bold">
+        Enflasyon Karnesi
+      </Link>
+      <nav aria-label="Sayfalar" className="-mx-2 flex flex-wrap">
+        {navItems.map(({ href, label }) => (
+          <Link
+            key={href}
+            href={href}
+            aria-current={pathname === href ? "page" : undefined}
+            className="px-2 py-2.5 text-muted-foreground decoration-(--tag) decoration-4 underline-offset-8 transition-colors hover:text-foreground aria-[current]:font-semibold aria-[current]:text-foreground aria-[current]:underline sm:px-3"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
     </header>
   );
 }

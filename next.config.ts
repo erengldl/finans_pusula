@@ -2,6 +2,16 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  async redirects() {
+    return [
+      { source: "/calculators/loan", destination: "/kredi", permanent: true },
+      ...["compound-interest", "simple-interest", "investment-return"].map((page) => ({
+        source: `/calculators/${page}`,
+        destination: "/#birikim",
+        permanent: true,
+      })),
+    ];
+  },
   async headers() {
     const securityHeaders = [
       {

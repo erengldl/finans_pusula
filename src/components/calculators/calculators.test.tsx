@@ -156,7 +156,7 @@ describe("calculator empty-state behavior", () => {
 
     await click(getButton(view.container, "Hesapla"));
 
-    expect(view.container.textContent).toContain("Geçerli bir tutar girin.");
+    expect(view.container.textContent).toContain("Geçerli bir tutar yaz.");
     expect(view.container.textContent).toContain("Henüz hesaplama yapılmadı");
     expect(view.container.textContent).not.toContain("Hesaplanıyor...");
 

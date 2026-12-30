@@ -328,6 +328,22 @@ export function getRealValue(
   return futureValue / inflationFactor;
 }
 
+/** Yatırılan her tutarın bugünün parasıyla karşılığı. getRealValue ile aynı ölçüde olduğu için kazanç bundan bulunur. */
+export function getRealContributions(
+  result: RegularGrowthResult,
+  initialAmount: number,
+  annualInflationRate: number | undefined,
+) {
+  const delay = result.contributionTiming === "beginning" ? 1 : 0;
+
+  return result.monthly.reduce(
+    (total, { month, plannedContribution }) =>
+      total +
+      getRealValue(plannedContribution, annualInflationRate, (month - delay) / MONTHS_IN_YEAR),
+    initialAmount,
+  );
+}
+
 function realValueIfEnabled(value: number, inflation: InflationInput, years: number) {
   return inflation.enabled ? getRealValue(value, inflation.annualRate, years) : undefined;
 }

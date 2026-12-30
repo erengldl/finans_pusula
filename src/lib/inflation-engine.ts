@@ -188,6 +188,21 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
   ];
 }
 
+const backtestMethods = [
+  { id: "smoothed-trend", method: "trend", label: "Trend modeli" },
+  { id: "official-cpi", method: "lastAnnual", label: "Son bir yıl aynen sürerse" },
+  { id: "market-expectation", method: "survey", label: "TCMB anketi" },
+] as const;
+
+/** Geçmiş hatası ölçülmüş üç tahmin. Arayüz yalnızca bunları önerir. */
+export const inflationEstimates = backtestMethods.map(({ id, method, label }) => ({
+  id: id as string,
+  method,
+  label,
+  annualRate: getInflationModelById(id)!.annualRate,
+  meanAbsoluteError: backtest.periods.all.methods[method].meanAbsoluteError,
+}));
+
 export function getInflationModelById(id: string) {
   return getInflationModelCatalog().find((item) => item.id === id);
 }

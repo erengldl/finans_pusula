@@ -1,239 +1,210 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import inflation from "../../src/data/inflation.json" with { type: "json" };
 import loanRates from "../../src/data/loan-rates.json" with { type: "json" };
 
-const calculatorRoutes = [
-  ["/calculators/compound-interest", "Bileşik Faiz Hesaplama"],
-  ["/calculators/simple-interest", "Basit Faiz Hesaplama"],
-  ["/calculators/investment-return", "Yatırım Getirisi Hesaplama"],
-  ["/calculators/loan", "Kredi Planı"],
+const DAY_MS = 24 * 60 * 60 * 1000;
+const cpi: Record<string, number> = inflation.series.cpi.values;
+const periods = Object.keys(cpi).sort();
+const lastPeriod = periods[periods.length - 1];
+
+const pages = [
+  ["/", /kenara konan/],
+  ["/karne", /puan yanıldı/],
+  ["/kredi", "Kredinin taksiti ve gerçek maliyeti"],
+  ["/yontem", "Bu sayıları nereden aldık, nasıl hesapladık?"],
 ] as const;
 
-const growthFlows = [
-  {
-    route: "/calculators/compound-interest",
-    heading: "Bileşik Faiz Hesaplama",
-    initialLabel: "Başlangıç birikimi",
-    monthlyLabel: "Her ay eklenecek tutar",
-    rateLabel: "Yıllık getiri oranı",
-    resultLabel: "Plan sonu toplam",
-  },
-  {
-    route: "/calculators/simple-interest",
-    heading: "Basit Faiz Hesaplama",
-    initialLabel: "Başlangıç birikimi",
-    monthlyLabel: "Her ay eklenecek tutar",
-    rateLabel: "Yıllık basit faiz oranı",
-    resultLabel: "Plan sonu toplam",
-  },
-  {
-    route: "/calculators/investment-return",
-    heading: "Yatırım Getirisi Hesaplama",
-    initialLabel: "Başlangıç yatırımı",
-    monthlyLabel: "Her ay yatırılacak tutar",
-    rateLabel: "Yıllık getiri varsayımı",
-    resultLabel: "Plan sonu tahmini toplam",
-  },
-] as const;
+const lira = (value: number) => `${Math.round(value).toLocaleString("tr-TR")} TL`;
+const monthSlider = (page: Page) => page.getByRole("slider", { name: "Paranın kenara konduğu ay" });
 
-async function expectEmptyCalculationState(page: Page) {
-  await expect(page.getByText("Henüz hesaplama yapılmadı")).toBeVisible();
-  await expect(
-    page.getByText("Değerlerini girip Hesapla butonuna bastığında sonuçların burada gösterilecek."),
-  ).toBeVisible();
-}
-
-test("home page and calculator routes open directly", async ({ page }) => {
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: "Kredini, birikimini ve yatırım planını daha net gör.",
-    }),
-  ).toBeVisible();
-  await expect(page.getByText("Örnek veri merkezi")).toBeVisible();
-
-  for (const [route, heading] of calculatorRoutes) {
+test("every page opens directly and is marked in the menu", async ({ page }) => {
+  for (const [route, heading] of pages) {
     await page.goto(route);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.locator("nav [aria-current=page]")).toHaveAttribute("href", route);
   }
 });
 
-for (const flow of growthFlows) {
-  test(`${flow.heading} route starts empty, calculates on submit, and clears cleanly`, async ({
-    page,
-  }) => {
-    await page.goto(flow.route);
-
-    await expect(page.getByRole("heading", { level: 1, name: flow.heading })).toBeVisible();
-    await expectEmptyCalculationState(page);
-    await expect(page.getByText(flow.resultLabel)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "PDF indir" })).toHaveCount(0);
-
-    await expect(page.getByLabel(flow.initialLabel)).toHaveValue("");
-    await expect(page.getByLabel(flow.initialLabel)).toHaveAttribute("placeholder", "25.000 TL");
-    await expect(page.getByLabel(flow.monthlyLabel)).toHaveValue("");
-    await expect(page.getByLabel(flow.monthlyLabel)).toHaveAttribute("placeholder", "5.000 TL");
-    await expect(page.getByLabel(flow.rateLabel)).toHaveValue("");
-    await expect(page.getByLabel(flow.rateLabel)).toHaveAttribute("placeholder", "30");
-    await expect(page.getByLabel("Plan süresi")).toHaveValue("");
-    await expect(page.getByLabel("Plan süresi")).toHaveAttribute("placeholder", "5");
-
-    await page.getByRole("button", { name: "Hesapla" }).click();
-    await expect(page.getByText("Geçerli bir tutar girin.").first()).toBeVisible();
-    await expect(page.getByRole("button", { name: "Hesapla" })).toBeEnabled();
-    await expect(page.getByText("Hesaplanıyor...")).toHaveCount(0);
-
-    await page.getByLabel(flow.initialLabel).fill("25000");
-    await page.getByLabel(flow.monthlyLabel).fill("5000");
-    await page.getByLabel(flow.rateLabel).fill("30");
-    await page.getByLabel("Plan süresi").fill("5");
-
-    await page.getByRole("button", { name: "Hesapla" }).click();
-    await expect(page.getByRole("button", { name: "Hesaplanıyor..." })).toBeDisabled();
-    await expect(page.getByText(flow.resultLabel)).toBeVisible();
-    await expect(page.getByRole("link", { name: "PDF indir" })).toBeVisible();
-
-    await page.getByRole("button", { name: "Sıfırla" }).click();
-
-    await expect(page.getByLabel(flow.initialLabel)).toHaveValue("");
-    await expect(page.getByLabel(flow.monthlyLabel)).toHaveValue("");
-    await expect(page.getByLabel(flow.rateLabel)).toHaveValue("");
-    await expect(page.getByLabel("Plan süresi")).toHaveValue("");
-    await expectEmptyCalculationState(page);
-    await expect(page.getByText(flow.resultLabel)).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "PDF indir" })).toHaveCount(0);
-  });
-}
-
-test("target mode starts empty, calculates after submit, and clears cleanly", async ({ page }) => {
-  await page.goto("/calculators/investment-return");
-
-  await page.getByText("Hedefe ne zaman ulaşırım?", { exact: true }).click();
-
-  await expectEmptyCalculationState(page);
-  await expect(page.getByText("Hedefe kalan süre")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "PDF indir" })).toHaveCount(0);
-
-  await expect(page.getByLabel("Ulaşmak istediğin tutar")).toHaveValue("");
-  await expect(page.getByLabel("Ulaşmak istediğin tutar")).toHaveAttribute(
-    "placeholder",
-    "1.000.000 TL",
-  );
-  await expect(page.getByLabel("Bugünkü birikimin")).toHaveValue("");
-  await expect(page.getByLabel("Bugünkü birikimin")).toHaveAttribute(
-    "placeholder",
-    "250.000 TL",
-  );
-  await expect(page.getByLabel("Her ay yatiracagin tutar")).toHaveValue("");
-  await expect(page.getByLabel("Her ay yatiracagin tutar")).toHaveAttribute(
-    "placeholder",
-    "5.000 TL",
-  );
-  await expect(page.getByLabel("Yıllık getiri varsayımı")).toHaveValue("");
-
-  await page.getByRole("button", { name: "Hesapla" }).click();
-  await expect(page.getByText("Geçerli bir tutar girin.").first()).toBeVisible();
-  await expect(page.getByText("Hesaplanıyor...")).toHaveCount(0);
-
-  await page.getByLabel("Ulaşmak istediğin tutar").fill("1000000");
-  await page.getByLabel("Bugünkü birikimin").fill("250000");
-  await page.getByLabel("Her ay yatiracagin tutar").fill("5000");
-  await page.getByLabel("Yıllık getiri varsayımı").fill("30");
-
-  await page.getByRole("button", { name: "Hesapla" }).click();
-  await expect(page.getByRole("button", { name: "Hesaplanıyor..." })).toBeDisabled();
-  await expect(page.getByText("Hedefe kalan süre")).toBeVisible();
-  await expect(page.getByRole("link", { name: "PDF indir" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Sıfırla" }).click();
-
-  await expect(page.getByLabel("Ulaşmak istediğin tutar")).toHaveValue("");
-  await expect(page.getByLabel("Bugünkü birikimin")).toHaveValue("");
-  await expect(page.getByLabel("Her ay yatiracagin tutar")).toHaveValue("");
-  await expect(page.getByLabel("Yıllık getiri varsayımı")).toHaveValue("");
-  await expectEmptyCalculationState(page);
-});
-
-test("loan calculator keeps reference inputs empty until explicit apply, then calculates and clears", async ({
-  page,
-}) => {
+test("old calculator addresses lead to the page that replaced them", async ({ page }) => {
   await page.goto("/calculators/loan");
+  await expect(page).toHaveURL(/\/kredi$/);
 
-  await expect(page.getByRole("heading", { level: 1, name: "Kredi Planı" })).toBeVisible();
-  await expectEmptyCalculationState(page);
-  await expect(page.getByText("Nominal aylık taksit")).toHaveCount(0);
-
-  await expect(page.getByLabel("Kredi tutarı")).toHaveValue("");
-  await expect(page.getByLabel("Kredi tutarı")).toHaveAttribute("placeholder", "250.000 TL");
-  await expect(page.getByLabel("Vade")).toHaveValue("");
-  await expect(page.getByLabel("Vade")).toHaveAttribute("placeholder", "36");
-  await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue("");
-  await expect(page.getByLabel("Aylık faiz oranı")).toHaveAttribute("placeholder", "3,29");
-  await expect(page.getByLabel("Masraf / sigorta")).toHaveValue("");
-  await expect(page.getByLabel("Masraf / sigorta")).toHaveAttribute("placeholder", "3.500 TL");
-
-  await page.getByRole("tab", { name: "Taşıt Kredisi" }).click();
-  await expect(page.getByRole("tab", { name: "Taşıt Kredisi", selected: true })).toBeVisible();
-  await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue("");
-  await expect(page.getByLabel("Masraf / sigorta")).toHaveValue("");
-
-  await page.getByRole("button", { name: "Hesapla" }).click();
-  await expect(page.getByText("Geçerli bir tutar girin.").first()).toBeVisible();
-  await expect(page.getByText("Hesaplanıyor...")).toHaveCount(0);
-
-  await page.getByRole("button", { name: "Güncel oranı kullan" }).click();
-  const vehicleRate = loanRates.rates.vehicle.annualEffectiveRate;
-  const monthlyRate = (Math.pow(1 + vehicleRate / 100, 1 / 12) - 1) * 100;
-  await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue(
-    String(Math.round(monthlyRate * 100) / 100),
-  );
-  await expect(page.getByLabel("Masraf / sigorta")).not.toHaveValue("");
-
-  await page.getByLabel("Kredi tutarı").fill("250000");
-  await page.getByLabel("Vade").fill("36");
-
-  await page.getByRole("button", { name: "Hesapla" }).click();
-  await expect(page.getByRole("button", { name: "Hesaplanıyor..." })).toBeDisabled();
-  await expect(page.getByText("Nominal aylık taksit")).toBeVisible();
-
-  await page.getByRole("button", { name: "Tabloyu aç" }).click();
-  await expect(page.getByRole("table")).toBeVisible();
-
-  await page.getByRole("button", { name: "Sıfırla" }).click();
-
-  await expect(page.getByLabel("Kredi tutarı")).toHaveValue("");
-  await expect(page.getByLabel("Vade")).toHaveValue("");
-  await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue("");
-  await expect(page.getByLabel("Masraf / sigorta")).toHaveValue("");
-  await expectEmptyCalculationState(page);
-  await expect(page.getByText("Nominal aylık taksit")).toHaveCount(0);
-});
-
-test("mobile viewport stays within the horizontal bounds", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-
-  for (const route of ["/", "/calculators/loan", "/calculators/investment-return"]) {
-    await page.goto(route);
-    const hasOverflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth + 1,
-    );
-
-    expect(hasOverflow).toBe(false);
+  for (const name of ["compound-interest", "simple-interest", "investment-return"]) {
+    await page.goto(`/calculators/${name}`);
+    await expect(page).toHaveURL(/\/#birikim$/);
   }
 });
 
-test("loan calculator dates the TCMB rate and warns once it gets old", async ({ page }) => {
+test("unknown addresses get a Turkish page with a way back", async ({ page }) => {
+  const response = await page.goto("/olmayan-sayfa");
+
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Bu adreste bir sayfa yok" })).toBeVisible();
+  await page.getByRole("link", { name: "Paranın değeri sayfasına dön" }).click();
+  await expect(monthSlider(page)).toBeVisible();
+});
+
+test("the timeline works with the keyboard", async ({ page }) => {
+  await page.goto("/");
+  const slider = monthSlider(page);
+
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Ocak 2005,/);
+  await expect(page.getByText(lira((10_000 * cpi[periods[0]]) / cpi[lastPeriod]), { exact: true })).toBeVisible();
+
+  await page.keyboard.press("End");
+  await expect(page.getByText("10.000 TL", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Son veri$/)).toBeVisible();
+});
+
+test("the timeline follows the pointer and the typed amount", async ({ page }) => {
+  await page.goto("/");
+  const slider = monthSlider(page);
+  const year = (await page.getByText("2010", { exact: true }).boundingBox())!;
+  const y = year.y + year.height / 2;
+
+  await page.mouse.move(year.x + year.width / 2, y);
+  await page.mouse.down();
+  await expect(slider).toHaveAttribute("aria-valuetext", /(Aralık 2009|Ocak 2010|Şubat 2010),/);
+  await page.mouse.move(5, y, { steps: 5 });
+  await page.mouse.up();
+  await expect(slider).toHaveAttribute("aria-valuetext", /^Ocak 2005,/);
+
+  await page.getByLabel("Kenara konan tutar, TL").fill("250000");
+  await expect(page.getByLabel("Kenara konan tutar, TL")).toHaveValue("250.000");
+  await expect(
+    page.getByText(lira((250_000 * cpi[periods[0]]) / cpi[lastPeriod]), { exact: true }),
+  ).toBeVisible();
+});
+
+test("savings plan starts with an example, reacts to input and explains errors", async ({ page }) => {
+  await page.goto("/");
+  const result = page.locator("#birikim").getByRole("status");
+  const duration = page.getByRole("textbox", { name: "Süre" });
+
+  await expect(result).toContainText("5 yıl sonra, bugünün parasıyla");
+
+  // Enflasyon ve getiri sıfırken sonuç, yatırılan paranın kendisidir.
+  await page.getByLabel("Yıllık getiri").fill("0");
+  await page.getByLabel("Kendi yıllık enflasyon tahminin, yüzde").fill("0");
+  await expect(result).toContainText("325.000 TL");
+
+  await duration.fill("");
+  await expect(duration).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Sonucu görmek için hatalı alanları düzelt.")).toBeVisible();
+
+  await duration.fill("2");
+  await expect(result).toContainText("145.000 TL");
+  await page.getByText("Tablo olarak göster").click();
+  await expect(page.locator("#birikim").getByRole("table")).toBeVisible();
+});
+
+test("savings plan finds when a target is reached", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Hedefe ne zaman?", { exact: true }).click();
+  await page.getByLabel("Hedefin, bugünün parasıyla").fill("85000");
+  await page.getByLabel("Yıllık getiri").fill("0");
+  await page.getByLabel("Kendi yıllık enflasyon tahminin, yüzde").fill("0");
+  await expect(page.locator("#birikim").getByRole("status")).toContainText("1 yıl");
+
+  await page.getByLabel("Her ay ekleyeceğin tutar").fill("0");
+  await expect(page.getByText("Bu planla hedefe ulaşamıyorsun")).toBeVisible();
+});
+
+test("loan page uses the TCMB average until the visitor types a rate", async ({ page }) => {
+  const monthly = (annual: number) =>
+    (Math.round((Math.pow(1 + annual / 100, 1 / 12) - 1) * 10_000) / 100).toLocaleString("tr-TR");
+  const { personal, vehicle } = loanRates.rates;
+
+  await page.goto("/kredi");
+  const rate = page.getByLabel("Aylık faiz");
+
+  await expect(rate).toHaveValue(monthly(personal.annualEffectiveRate));
+  await page.getByText("Taşıt", { exact: true }).click();
+  await expect(rate).toHaveValue(monthly(vehicle.annualEffectiveRate));
+
+  await rate.fill("2");
+  await page.getByText("Konut", { exact: true }).click();
+  await expect(rate).toHaveValue("2");
+  // 100.000 TL, 12 ay, aylık %2: 100000 * 0,02 * 1,02^12 / (1,02^12 - 1)
+  await page.getByLabel("Kredi tutarı").fill("100000");
+  await page.getByLabel("Vade").fill("12");
+  await expect(page.getByRole("status")).toContainText("9.456 TL");
+
+  await page.getByText("Ay ay ödeme planı").click();
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(13);
+
+  await page.getByRole("button", { name: "Ortalamayı kullan" }).click();
+  await expect(rate).toHaveValue(monthly(loanRates.rates.mortgage.annualEffectiveRate));
+
+  await page.getByLabel("Kredi tutarı").fill("");
+  await expect(page.getByText("Geçerli bir tutar yaz.")).toBeVisible();
+});
+
+test("report card shows the chosen forecast", async ({ page }) => {
+  await page.goto("/karne");
+  const chart = page.getByRole("figure");
+
+  await expect(chart).toHaveAttribute("aria-label", /TCMB anketi$/);
+  await page.getByText("Trend modeli", { exact: true }).first().click();
+  await expect(chart).toHaveAttribute("aria-label", /Trend modeli$/);
+});
+
+test("mobile pages stay within the screen in both themes", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+
+    for (const [route] of pages) {
+      await page.goto(route);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+
+      expect(overflow, `${route} ${colorScheme}`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test("a very large amount does not push the layout sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await page.getByLabel("Kenara konan tutar, TL").fill("9999999999");
+  await monthSlider(page).press("End");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("loan page dates the TCMB rate and warns once it gets old", async ({ page }) => {
   const weekEnding = new Date(`${loanRates.weekEnding}T12:00:00+03:00`);
-  const daysLater = (days: number) => new Date(weekEnding.getTime() + days * 24 * 60 * 60 * 1000);
   const warning = page.getByText("Bu oran güncel olmayabilir.");
 
-  await page.clock.setFixedTime(daysLater(45));
-  await page.goto("/calculators/loan");
+  await page.clock.setFixedTime(new Date(weekEnding.getTime() + 45 * DAY_MS));
+  await page.goto("/kredi");
   await expect(page.getByText(/Kaynak: TCMB, .+ haftası/)).toBeVisible();
   await expect(warning).toHaveCount(0);
 
-  await page.clock.setFixedTime(daysLater(46));
+  await page.clock.setFixedTime(new Date(weekEnding.getTime() + 46 * DAY_MS));
+  await page.reload();
+  await expect(warning).toBeVisible();
+});
+
+test("savings plan warns once the inflation data gets old", async ({ page }) => {
+  const [year, month] = lastPeriod.split("-").map(Number);
+  const warning = page.getByText(/Bu veri güncel olmayabilir/);
+
+  await page.clock.setFixedTime(new Date(Date.UTC(year, month + 1, 9)));
+  await page.goto("/");
+  await expect(page.getByText("Gelecek yıllarda enflasyon")).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
+  await page.clock.setFixedTime(new Date(Date.UTC(year, month + 1, 10)));
   await page.reload();
   await expect(warning).toBeVisible();
 });
