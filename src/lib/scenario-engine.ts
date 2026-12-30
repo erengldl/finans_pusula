@@ -16,6 +16,7 @@ import {
   getDefaultInflationRate,
   inflationReferencePresets,
   getInvestmentReferenceInstrument,
+  getLoanReferenceRate,
   referenceSnapshotMeta,
   type InvestmentReferenceInstrument,
   type LoanBankPartner,
@@ -136,11 +137,8 @@ function getLoanRateAdjustments(loanType: LoanType) {
   return { cautious: 0.7, optimistic: -0.35 };
 }
 
-export async function buildLoanForecast(input: LoanInput): Promise<LoanForecastResponse> {
-  const marketSnapshot = await getLoanMarketSnapshot({ allowAutoRefresh: true });
-  const referenceRate =
-    marketSnapshot.referenceRates.find((item) => item.loanType === input.loanType) ??
-    marketSnapshot.referenceRates[0];
+export function buildLoanForecast(input: LoanInput): LoanForecastResponse {
+  const referenceRate = getLoanReferenceRate(input.loanType);
   const baseRate = input.monthlyRate > 0 ? input.monthlyRate : referenceRate.averageMonthlyRate;
   const { cautious, optimistic } = getLoanRateAdjustments(input.loanType);
 
@@ -157,7 +155,7 @@ export async function buildLoanForecast(input: LoanInput): Promise<LoanForecastR
       description:
         input.monthlyRate > 0
           ? "Formda girdiğiniz oran baz alınır."
-          : "Referans snapshot oranı baz alınır.",
+          : "TCMB ortalama oranı baz alınır.",
       monthlyRate: baseRate,
     },
     {
@@ -180,9 +178,9 @@ export async function buildLoanForecast(input: LoanInput): Promise<LoanForecastR
     calculated.find((scenario) => scenario.id === "baseline") ?? calculated[0];
 
   return {
-    generatedAt: marketSnapshot.generatedAt,
-    snapshotLabel: marketSnapshot.snapshotLabel,
-    liveIntegrationStatus: marketSnapshot.liveIntegrationStatus,
+    generatedAt: referenceSnapshotMeta.generatedAt,
+    snapshotLabel: referenceSnapshotMeta.snapshotLabel,
+    liveIntegrationStatus: referenceSnapshotMeta.liveIntegrationStatus,
     referenceRate,
     scenarios: calculated.map((scenario) => ({
       id: scenario.id,
