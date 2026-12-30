@@ -34,6 +34,7 @@ vi.mock("@/components/MonthlyRoadmap", () => ({
 
 import { GrowthCalculator } from "@/components/calculators/GrowthCalculator";
 import { LoanCalculator } from "@/components/calculators/LoanCalculator";
+import { getLoanReferenceRate } from "@/lib/reference-data";
 
 type RenderedComponent = {
   container: HTMLDivElement;
@@ -49,31 +50,6 @@ class ResizeObserverMock {
   unobserve() {}
   disconnect() {}
 }
-
-const loanMarketSnapshot = {
-  generatedAt: "2026-06-10T12:00:00.000Z",
-  liveIntegrationStatus: "Kredi referans verisi hazir.",
-  referenceRates: [
-    {
-      loanType: "personal",
-      label: "Ihtiyac kredisi",
-      averageMonthlyRate: 3.29,
-      typicalFees: 3500,
-    },
-    {
-      loanType: "vehicle",
-      label: "Tasit kredisi",
-      averageMonthlyRate: 3.09,
-      typicalFees: 2500,
-    },
-    {
-      loanType: "mortgage",
-      label: "Konut kredisi",
-      averageMonthlyRate: 2.89,
-      typicalFees: 4500,
-    },
-  ],
-} as const;
 
 function renderComponent(component: ReactNode): RenderedComponent {
   const container = document.createElement("div");
@@ -152,24 +128,14 @@ async function fillInput(input: HTMLInputElement, value: string) {
 }
 
 describe("calculator empty-state behavior", () => {
-  let originalFetch: typeof fetch;
-
   beforeEach(() => {
     vi.useFakeTimers();
     (globalThis as TestGlobal).IS_REACT_ACT_ENVIRONMENT = true;
     globalThis.ResizeObserver = ResizeObserverMock as typeof ResizeObserver;
-    originalFetch = globalThis.fetch;
-    globalThis.fetch = vi.fn(async () =>
-      new Response(JSON.stringify(loanMarketSnapshot), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    ) as typeof fetch;
   });
 
   afterEach(() => {
     vi.useRealTimers();
-    globalThis.fetch = originalFetch;
     globalThis.ResizeObserver = undefined as unknown as typeof ResizeObserver;
     document.body.innerHTML = "";
   });
@@ -245,15 +211,21 @@ describe("calculator empty-state behavior", () => {
     expect(extraFeesInput.value).toBe("");
     expect(view.container.textContent).toContain("Henüz hesaplama yapılmadı");
 
-    await click(getButton(view.container, "Taşıt Kredisi"));
+    // Radix sekmeleri click değil mousedown dinler.
+    await act(async () => {
+      getButton(view.container, "Taşıt Kredisi").dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true }),
+      );
+    });
 
     expect(monthlyRateInput.value).toBe("");
     expect(extraFeesInput.value).toBe("");
 
     await click(getButton(view.container, "Güncel oranı kullan"));
 
-    expect(monthlyRateInput.value).not.toBe("");
-    expect(extraFeesInput.value).not.toBe("");
+    const vehicleRate = getLoanReferenceRate("vehicle");
+    expect(monthlyRateInput.value).toBe(String(vehicleRate.averageMonthlyRate));
+    expect(extraFeesInput.value).toBe(String(vehicleRate.typicalFees));
 
     await fillInput(principalInput, "250000");
     await fillInput(monthsInput, "36");

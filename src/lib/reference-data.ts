@@ -10,6 +10,7 @@ import {
   getSeedLoanBankPartners,
   getSeedLoanReferenceRate,
   loanBankPartnersSeed,
+  loanRateWeekLabel,
   loanReferenceRatesSeed,
   type LoanBankPartner,
   type LoanReferenceRate,
@@ -85,7 +86,7 @@ export const referenceSnapshotMeta = {
   generatedAt: "2026-06-09T09:00:00+03:00",
   snapshotMode: "curated_snapshot" as const,
   snapshotLabel: "Türkiye resmi veri snapshot'ı",
-  liveIntegrationStatus: `Enflasyon verisi TCMB EVDS'den alınır, son TÜFE ayı ${turkeyInflationSnapshot.cpiPeriodLabel}. Kredi ve yatırım oranları Haziran 2026 tarihli örnek değerlerdir.`,
+  liveIntegrationStatus: `Enflasyon verisi TCMB EVDS'den alınır, son TÜFE ayı ${turkeyInflationSnapshot.cpiPeriodLabel}. Kredi faizi TCMB'nin haftalık ortalamasıdır (${loanRateWeekLabel}). Yatırım oranları Haziran 2026 tarihli örnek değerlerdir.`,
 };
 
 const providers: DataProvider[] = [
@@ -300,7 +301,7 @@ export function getReferenceOverview(): ReferenceOverview {
     inflationPresets: inflationReferencePresets,
     methodology: {
       loan:
-        "Kredi sonuçları seed snapshot oranlarıyla başlar; EVDS ve partner feed ayarları açıldığında aynı hesaplar otomatik güncel oranlarla beslenebilir. Gerçek banka teklifi kişiye, skora ve kampanyaya göre değişebilir.",
+        "TCMB ortalama kredi faizini yıllık efektif oran olarak yayımlar, uygulama bunu bileşik faizle aylığa çevirir. Oran vergi ve masraf içermez. Gerçek banka teklifi kişiye, skora ve kampanyaya göre değişebilir.",
       investment:
         "Yatırım tarafı canlı tavsiye motoru değildir. Örnek araçlar, farklı getiri bantlarını kolayca karşılaştırabilmen için kullanılır.",
       inflation: `${getInflationModelSummaryLine()} Enflasyon açıldığında sonuç bugünün alım gücüyle de gösterilir; hedef modunda ulaşılması gereken tutarın zamanla nasıl büyüdüğü ayrıca hesaplanır.`,

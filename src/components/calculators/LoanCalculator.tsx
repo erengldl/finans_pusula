@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm, useWatch, type DefaultValues } from "react-hook-form";
 
@@ -16,10 +15,11 @@ import { FieldGroup } from "@/components/ui/field";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { calculateLoan, type LoanType } from "@/lib/finance";
 import { optionalNumberField, toLoanInput } from "@/lib/form-utils";
-import { formatDateTimeLabel, formatPercent } from "@/lib/formatters";
-import type { LoanMarketSnapshot } from "@/lib/loan-market-data";
+import { formatCurrency, formatPercent } from "@/lib/formatters";
+import { isLoanRateStale } from "@/lib/loan-market-data";
 import { getLoanReferenceRate } from "@/lib/reference-data";
 import { useCalculation } from "@/lib/use-calculation";
+import { useIsClient } from "@/lib/use-is-client";
 import { loanSchema, type LoanFormInput, type LoanFormValues } from "@/lib/validation";
 
 const loanTypeLabels: Record<LoanType, string> = {
@@ -50,8 +50,6 @@ const loanResetValues: DefaultValues<LoanFormInput> = {
 };
 
 export function LoanCalculator() {
-  const [loanMarket, setLoanMarket] = useState<LoanMarketSnapshot | null>(null);
-  const [loanMarketError, setLoanMarketError] = useState<string | null>(null);
   const form = useForm<LoanFormInput, undefined, LoanFormValues>({
     resolver: zodResolver(loanSchema),
     defaultValues: loanDefaults,
@@ -67,63 +65,19 @@ export function LoanCalculator() {
   );
   const loanType = useWatch({ control, name: "loanType" });
   const selectedLoanType = (loanType as LoanType | undefined) ?? DEFAULT_LOAN_TYPE;
-  const referenceRate = getReferenceRateForType(selectedLoanType);
-  const marketStatus =
-    loanMarket?.liveIntegrationStatus ??
-    "Kredi referans verisi kontrol ediliyor. Bağlantı kurulamazsa seed snapshot gösterilir.";
+  const referenceRate = getLoanReferenceRate(selectedLoanType);
+  const isStale = useIsClient() && isLoanRateStale(new Date());
 
-  function getReferenceRateForType(loanTypeToApply: LoanType) {
-    return (
-      loanMarket?.referenceRates.find((item) => item.loanType === loanTypeToApply) ??
-      getLoanReferenceRate(loanTypeToApply)
-    );
-  }
-
-  function applyReferenceValues(loanTypeToApply: LoanType) {
-    const nextReferenceRate = getReferenceRateForType(loanTypeToApply);
-
-    setValue("monthlyRate", nextReferenceRate.averageMonthlyRate, {
+  function applyReferenceValues() {
+    setValue("monthlyRate", referenceRate.averageMonthlyRate, {
       shouldDirty: true,
       shouldValidate: true,
     });
-    setValue("extraFees", nextReferenceRate.typicalFees, {
+    setValue("extraFees", referenceRate.typicalFees, {
       shouldDirty: true,
       shouldValidate: true,
     });
   }
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadLoanMarket() {
-      try {
-        setLoanMarketError(null);
-        const response = await fetch("/api/reference/loan-market", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-
-        if (!response.ok) {
-          throw new Error("Güncel kredi verisi yüklenemedi.");
-        }
-
-        const payload = (await response.json()) as LoanMarketSnapshot;
-        setLoanMarket(payload);
-      } catch (error) {
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setLoanMarketError(
-          error instanceof Error ? error.message : "Güncel kredi verisi yüklenemedi.",
-        );
-      }
-    }
-
-    void loadLoanMarket();
-
-    return () => controller.abort();
-  }, []);
 
   function onClear() {
     form.reset(loanResetValues);
@@ -162,26 +116,30 @@ export function LoanCalculator() {
           <div className="rounded-xl border border-border bg-muted px-4 py-3">
             <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               <p>
-                {referenceRate.label}:{" "}
+                Ortalama {referenceRate.label.toLocaleLowerCase("tr-TR")} faizi:{" "}
                 <span className="font-medium text-foreground">
-                  {formatPercent(referenceRate.averageMonthlyRate)}
+                  aylık {formatPercent(referenceRate.averageMonthlyRate)}
                 </span>
               </p>
-              {loanMarket ? (
-                <p>Son güncelleme: {formatDateTimeLabel(loanMarket.generatedAt)}</p>
-              ) : null}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => applyReferenceValues(selectedLoanType)}
+                onClick={applyReferenceValues}
               >
                 Güncel oranı kullan
               </Button>
             </div>
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              {loanMarketError || marketStatus}
+              Kaynak: {referenceRate.sourceLabel}. Yıllık bileşik oran{" "}
+              {formatPercent(referenceRate.annualEffectiveRate)}. Vergi ve masraf içermez.
+              Düğme, masraf alanına örnek olarak {formatCurrency(referenceRate.typicalFees)} yazar.
             </p>
+            {isStale && (
+              <p role="status" className="mt-2 text-xs font-medium leading-5 text-negative">
+                Bu oran güncel olmayabilir.
+              </p>
+            )}
           </div>
           <FieldGroup>
             <CurrencyInput
@@ -222,8 +180,7 @@ export function LoanCalculator() {
         {calculation ? (
           <LoanResults
             {...calculation}
-            referenceRate={getReferenceRateForType(calculation.values.loanType)}
-            marketStatus={marketStatus}
+            referenceRate={getLoanReferenceRate(calculation.values.loanType)}
           />
         ) : (
           <CalculationEmptyState />

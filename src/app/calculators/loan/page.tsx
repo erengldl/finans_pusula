@@ -31,7 +31,7 @@ export default function LoanPage() {
     <CalculatorLayout
       title="Kredi Planı"
       description="İhtiyaç, taşıt ve konut kredisi için aylık ödemeyi, toplam maliyeti ve banka farklarını kolayca gör."
-      note="Veri durumu sayfa içinde gösterilir. EVDS ve partner feed bağlı olmayan bankalarda seed snapshot kullanılabilir; kesin teklif yine banka kanalında netleşir."
+      note="Ortalama faiz TCMB verisidir. Banka kartlarındaki oranlar örnektir, kesin teklif bankada netleşir."
     >
       <LoanCalculator />
     </CalculatorLayout>

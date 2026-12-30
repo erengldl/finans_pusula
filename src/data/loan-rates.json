@@ -1,0 +1,20 @@
+{
+  "updatedAt": "2026-12-30T18:01:02+03:00",
+  "source": "TCMB, EVDS üzerinden",
+  "sourceUrl": "https://evds3.tcmb.gov.tr/",
+  "weekEnding": "2026-12-18",
+  "rates": {
+    "personal": {
+      "code": "TP.KTF10",
+      "annualEffectiveRate": 60.06
+    },
+    "vehicle": {
+      "code": "TP.KTF11",
+      "annualEffectiveRate": 44.79
+    },
+    "mortgage": {
+      "code": "TP.KTF12",
+      "annualEffectiveRate": 41.44
+    }
+  }
+}

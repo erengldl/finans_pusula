@@ -6,7 +6,7 @@ Türkçe, mobil uyumlu finans hesaplama uygulaması. Kredi, birikim, yatırım v
 
 - Production deployment Vercel üzerinde çalışır.
 - Canonical/base URL `NEXT_PUBLIC_SITE_URL` ile belirlenir.
-- Kredi tarafında Upstash Redis bağlı değilse uygulama read-only seed snapshot ile açılır ve bunu UI içinde açıkça belirtir.
+- Ortalama kredi faizi TCMB verisidir. Banka kartlarındaki oranlar örnektir ve UI içinde böyle belirtilir.
 
 ## Ekran Görüntüleri
 
@@ -77,6 +77,26 @@ python scripts/update_inflation_data.py
 
 Betik ek paket istemez (Python 3.10+). Eksik ay, geçersiz değer veya kaybolan geçmiş veri görürse dosyayı değiştirmez.
 
+## Kredi Faizi Verisi
+
+`src/data/loan-rates.json`, TCMB'nin haftalık [Kredi Faiz Oranları](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Haftalik/Kredi+Faiz+Oranlari/) istatistiğindeki son haftayı tutar. Aynı anahtarla güncellenir:
+
+```bash
+python scripts/update_loan_rates.py
+```
+
+| Kredi | EVDS serisi | Yıllık efektif | Aylık karşılığı |
+|---|---|---|---|
+| İhtiyaç | `TP.KTF10` | %60,06 | %4,00 |
+| Taşıt | `TP.KTF11` | %44,79 | %3,13 |
+| Konut | `TP.KTF12` | %41,44 | %2,93 |
+
+Tablo 18 Aralık 2026 haftasına aittir. TCMB oranları yıllık efektif yayımlar, bu yüzden aylık karşılık 12'ye bölerek değil `(1 + yıllık)^(1/12) - 1` ile bulunur.
+
+- Oran bankaların o hafta açtığı kredilerin ortalamasıdır, kişiye özel teklif değildir.
+- Efektif oran yalnızca faiz ve anapara ödemelerinden hesaplanır. Vergi ve masraf dahil değildir.
+- Haftadan haftaya oynayabilir. Taşıt kredisi 6 Kasım - 18 Aralık 2026 arasında %39,16 ile %47,79 arasında gezdi.
+
 ## Tahminler Ne Kadar Tuttu?
 
 `scripts/backtest_inflation.py` her ay "12 ay sonra yıllık TÜFE kaç olur?" sorusunu üç yöntemle yanıtlar ve gerçekleşenle karşılaştırır. Yöntemler yalnızca tahmin ayından önceki TÜFE'yi görür.
@@ -127,7 +147,7 @@ npm run test:e2e
 Test kapsamı:
 
 - Vitest: efektif yıllık oran dönüşümü, katkı timing'i, Şubat / Temmuz artışları, yıl geçişi, limitler, hedefe ulaşamama nedenleri, kredi taksit yuvarlama ve bugünkü değer
-- Playwright: ana sayfa, dört route, kredi tipi değişimi, validation hataları, ödeme planı, PDF indirme, doğrudan route açılışı, mobil yatay taşma ve API fallback
+- Playwright: ana sayfa, dört route, kredi tipi değişimi, validation hataları, ödeme planı, PDF indirme, doğrudan route açılışı, mobil yatay taşma ve eskiyen kredi faizi uyarısı
 
 ## Deployment
 
