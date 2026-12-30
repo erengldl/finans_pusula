@@ -1,4 +1,5 @@
 import { loanInflationForecastRequestSchema } from "@/lib/forecast-contracts";
+import { toLoanInput } from "@/lib/form-utils";
 import { buildLoanInflationForecast } from "@/lib/scenario-engine";
 
 export async function POST(request: Request) {
@@ -19,15 +20,8 @@ export async function POST(request: Request) {
 
   return Response.json(
     buildLoanInflationForecast({
-      loanType: values.loanType,
-      principal: values.principal,
-      months: values.months,
-      monthlyRate: values.monthlyRate,
-      extraFees: values.extraFees,
-      inflation: {
-        enabled: true,
-        annualRate: values.inflationRate,
-      },
+      ...toLoanInput(values),
+      inflation: { enabled: true, annualRate: values.inflationRate },
     }),
   );
 }
