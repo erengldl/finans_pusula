@@ -15,3 +15,24 @@ export function parseOptionalNumber(value: unknown) {
 export const optionalNumberField = {
   setValueAs: parseOptionalNumber,
 };
+
+type InflationFormValues = { includeInflation: boolean; inflationRate?: number };
+
+/** Doğrulanmış kredi formunu hesap fonksiyonunun beklediği biçime çevirir. */
+export function toLoanInput<T extends InflationFormValues>({
+  includeInflation,
+  inflationRate,
+  ...values
+}: T) {
+  return { ...values, inflation: { enabled: includeInflation, annualRate: inflationRate } };
+}
+
+/** Doğrulanmış birikim formunu hesap fonksiyonunun beklediği biçime çevirir. */
+export function toGrowthInput<T extends InflationFormValues & { contributionIncreaseRate?: number }>(
+  values: T,
+) {
+  return {
+    ...toLoanInput(values),
+    contributionIncreaseRate: values.contributionIncreaseRate ?? 0,
+  };
+}
