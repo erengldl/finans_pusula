@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import loanRates from "@/data/loan-rates.json";
-import { isLoanRateStale, loanReferenceRatesSeed } from "@/lib/loan-market-data";
+import {
+  getPersonalLoanMaxMonths,
+  isLoanRateStale,
+  loanReferenceRatesSeed,
+} from "@/lib/loan-market-data";
 
 describe("TCMB loan rates", () => {
   it("converts the published annual effective rate to a compounding monthly rate", () => {
@@ -20,5 +24,10 @@ describe("TCMB loan rates", () => {
 
     expect(isLoanRateStale(new Date("2027-02-01T09:00:00Z"), weekEnding)).toBe(false);
     expect(isLoanRateStale(new Date("2027-02-01T09:00:01Z"), weekEnding)).toBe(true);
+  });
+
+  it("shortens the longest personal loan term above 250.000 TL", () => {
+    expect(getPersonalLoanMaxMonths(250_000)).toBe(36);
+    expect(getPersonalLoanMaxMonths(250_000.01)).toBe(24);
   });
 });

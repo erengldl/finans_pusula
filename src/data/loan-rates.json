@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-30T18:01:02+03:00",
+  "updatedAt": "2026-12-30T22:09:51+03:00",
   "source": "TCMB, EVDS üzerinden",
   "sourceUrl": "https://evds3.tcmb.gov.tr/",
   "weekEnding": "2026-12-18",
@@ -15,6 +15,10 @@
     "mortgage": {
       "code": "TP.KTF12",
       "annualEffectiveRate": 41.44
+    },
+    "deposit": {
+      "code": "TP.TRY.MT02",
+      "annualEffectiveRate": 44.97
     }
   }
 }
