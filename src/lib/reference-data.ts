@@ -84,8 +84,7 @@ export const referenceSnapshotMeta = {
   generatedAt: "2026-06-09T09:00:00+03:00",
   snapshotMode: "curated_snapshot" as const,
   snapshotLabel: "Türkiye resmi veri snapshot'ı",
-  liveIntegrationStatus:
-    "Bu sürüm 5 Haziran 2026'da yayımlanan TÜİK Mayıs 2026 TÜFE verisi ile TCMB Mayıs 2026 beklenti snapshot'ını kullanır. Canlı veri bağlantısı açıldığında aynı modeller otomatik güncellenebilir.",
+  liveIntegrationStatus: `Enflasyon verisi TCMB EVDS'den alınır, son TÜFE ayı ${turkeyInflationSnapshot.cpiPeriodLabel}. Kredi ve yatırım oranları Haziran 2026 tarihli örnek değerlerdir.`,
 };
 
 const providers: DataProvider[] = [
@@ -174,7 +173,7 @@ export const inflationReferencePresets: InflationReferencePreset[] = [
     label: "Yumuşama",
     annualRate: inflationModels.find((item) => item.id === "market-expectation")?.annualRate ?? 24,
     tone: "low",
-    updatedAt: referenceSnapshotMeta.generatedAt,
+    updatedAt: turkeyInflationSnapshot.capturedAt,
     modelLabel:
       inflationModels.find((item) => item.id === "market-expectation")?.shortLabel ?? "Beklenti",
     formulaLabel:
@@ -194,7 +193,7 @@ export const inflationReferencePresets: InflationReferencePreset[] = [
     label: "Dengeli baz",
     annualRate: inflationModels.find((item) => item.id === "smoothed-trend")?.annualRate ?? 36,
     tone: "baseline",
-    updatedAt: referenceSnapshotMeta.generatedAt,
+    updatedAt: turkeyInflationSnapshot.capturedAt,
     modelLabel: inflationModels.find((item) => item.id === "smoothed-trend")?.shortLabel ?? "Trend",
     formulaLabel:
       inflationModels.find((item) => item.id === "smoothed-trend")?.formulaLabel ??
@@ -213,7 +212,7 @@ export const inflationReferencePresets: InflationReferencePreset[] = [
     label: "Katı fiyatlama",
     annualRate: inflationModels.find((item) => item.id === "sticky-sector")?.annualRate ?? 41,
     tone: "high",
-    updatedAt: referenceSnapshotMeta.generatedAt,
+    updatedAt: turkeyInflationSnapshot.capturedAt,
     modelLabel: inflationModels.find((item) => item.id === "sticky-sector")?.shortLabel ?? "Stres",
     formulaLabel:
       inflationModels.find((item) => item.id === "sticky-sector")?.formulaLabel ??
@@ -302,7 +301,7 @@ export function getReferenceOverview(): ReferenceOverview {
         "Yatırım tarafı canlı tavsiye motoru değildir. Örnek araçlar, farklı getiri bantlarını kolayca karşılaştırabilmen için kullanılır.",
       inflation: `${getInflationModelSummaryLine()} Enflasyon açıldığında sonuç bugünün alım gücüyle de gösterilir; hedef modunda ulaşılması gereken tutarın zamanla nasıl büyüdüğü ayrıca hesaplanır.`,
       caveats: [
-        `Bu sürüm canlı veri yerine ${turkeyInflationSnapshot.officialReleaseLabel} ve TCMB Mayıs 2026 beklenti snapshot'ı kullanır.`,
+        `Enflasyon verisi: ${turkeyInflationSnapshot.sourceLabel}, son TÜFE ayı ${turkeyInflationSnapshot.cpiPeriodLabel}.`,
         "Kredi sonuçları bankadan alınmış kişisel teklif yerine geçmez.",
         "Yatırım senaryoları yatırım tavsiyesi değildir.",
       ],

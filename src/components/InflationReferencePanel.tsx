@@ -1,16 +1,15 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { formatDateTimeLabel, formatPercent } from "@/lib/formatters";
+import { formatDateLabel, formatPercent } from "@/lib/formatters";
 import {
   getInflationModelCatalog,
   getInflationReferenceHeadline,
+  isInflationDataStale,
   turkeyInflationSnapshot,
 } from "@/lib/inflation-engine";
-import {
-  inflationReferencePresets,
-  referenceSnapshotMeta,
-} from "@/lib/reference-data";
+import { inflationReferencePresets } from "@/lib/reference-data";
+import { useIsClient } from "@/lib/use-is-client";
 import { cn } from "@/lib/utils";
 
 type InflationReferencePanelProps = {
@@ -27,15 +26,21 @@ export function InflationReferencePanel({
   onEnableAndApply,
 }: InflationReferencePanelProps) {
   const inflationModels = getInflationModelCatalog();
+  const isStale = useIsClient() && isInflationDataStale(new Date());
 
   return (
     <div className="rounded-[18px] border border-border bg-muted p-4">
       <div className="flex flex-col gap-2">
         <p className="text-sm font-medium text-foreground">Türkiye enflasyon modelleri</p>
         <p className="text-sm leading-6 text-muted-foreground">
-          {getInflationReferenceHeadline()}. Son model güncellemesi:{" "}
-          {formatDateTimeLabel(referenceSnapshotMeta.generatedAt)}.
+          {getInflationReferenceHeadline()}. Kaynak: {turkeyInflationSnapshot.sourceLabel},{" "}
+          {formatDateLabel(turkeyInflationSnapshot.capturedAt)}.
         </p>
+        {isStale && (
+          <p role="status" className="text-sm font-medium leading-6 text-negative">
+            Bu veri güncel olmayabilir. Son TÜFE ayı {turkeyInflationSnapshot.cpiPeriodLabel}.
+          </p>
+        )}
       </div>
 
       <div className="mt-4 grid gap-3">

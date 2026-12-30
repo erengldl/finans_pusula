@@ -1,21 +1,7 @@
+import inflationData from "@/data/inflation.json";
 import { annualEffectiveRateToMonthlyRate } from "@/lib/finance";
 
-export type TurkeyInflationObservation = {
-  period: string;
-  label: string;
-  monthlyRate: number;
-  annualRate: number;
-  coreBAnnualRate: number;
-};
-
-export type TurkeyInflationExpectations = {
-  updatedAt: string;
-  marketParticipants12m: number;
-  marketParticipants24m: number;
-  yearEnd2026: number;
-  realSector12m: number;
-  households12m: number;
-};
+type MonthlySeries = Record<string, number>;
 
 export type InflationModelFamily =
   | "official_cpi"
@@ -37,16 +23,6 @@ export type InflationModelDefinition = {
   description: string;
 };
 
-export type TurkeyInflationSnapshot = {
-  capturedAt: string;
-  officialReleaseLabel: string;
-  officialMonthlyRate: number;
-  officialAnnualRate: number;
-  coreBAnnualRate: number;
-  expectations: TurkeyInflationExpectations;
-  recentSeries: TurkeyInflationObservation[];
-};
-
 const roundToTwo = (value: number) => Math.round(value * 100) / 100;
 
 function annualizeMonthlyRate(monthlyRate: number) {
@@ -65,70 +41,61 @@ function blendRates(primary: number, secondary: number, primaryWeight: number) {
   return roundToTwo(primary * primaryWeight + secondary * (1 - primaryWeight));
 }
 
-function getRecentMonthlyAverage(
-  series: TurkeyInflationObservation[],
-  months: number,
-) {
-  return average(series.slice(-months).map((item) => item.monthlyRate));
+function shiftPeriod(period: string, months: number) {
+  const [year, month] = period.split("-").map(Number);
+
+  return new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 7);
 }
 
-export const turkeyInflationSnapshot: TurkeyInflationSnapshot = {
-  capturedAt: "2026-06-09T09:00:00+03:00",
-  officialReleaseLabel: "TÜİK Mayıs 2026 TÜFE",
-  officialMonthlyRate: 1.71,
-  officialAnnualRate: 32.61,
-  coreBAnnualRate: 31.3,
-  expectations: {
-    updatedAt: "2026-05-26T10:00:00+03:00",
-    marketParticipants12m: 23.4,
-    marketParticipants24m: 18.0,
-    yearEnd2026: 27.5,
-    realSector12m: 41.0,
-    households12m: 59.86,
-  },
-  recentSeries: [
-    {
-      period: "2026-01",
-      label: "Ocak 2026",
-      monthlyRate: 4.84,
-      annualRate: 30.65,
-      coreBAnnualRate: 30.11,
-    },
-    {
-      period: "2026-02",
-      label: "Şubat 2026",
-      monthlyRate: 2.96,
-      annualRate: 31.53,
-      coreBAnnualRate: 29.91,
-    },
-    {
-      period: "2026-03",
-      label: "Mart 2026",
-      monthlyRate: 1.94,
-      annualRate: 30.87,
-      coreBAnnualRate: 30.11,
-    },
-    {
-      period: "2026-04",
-      label: "Nisan 2026",
-      monthlyRate: 4.18,
-      annualRate: 32.37,
-      coreBAnnualRate: 30.51,
-    },
-    {
-      period: "2026-05",
-      label: "Mayıs 2026",
-      monthlyRate: 1.71,
-      annualRate: 32.61,
-      coreBAnnualRate: 31.3,
-    },
-  ],
+function getLatestPeriod(series: MonthlySeries) {
+  return Object.keys(series).sort().at(-1)!;
+}
+
+function formatPeriod(period: string) {
+  return new Intl.DateTimeFormat("tr-TR", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${period}-01T00:00:00Z`));
+}
+
+/** Endeksin verilen aydaki yüzde değişimi: months 1 ise aylık, 12 ise yıllık. */
+export function getIndexChange(series: MonthlySeries, period: string, months: number) {
+  return roundToTwo((series[period] / series[shiftPeriod(period, -months)] - 1) * 100);
+}
+
+const cpi: MonthlySeries = inflationData.series.cpi.values;
+const coreB: MonthlySeries = inflationData.series.coreB.values;
+const marketExpectation: MonthlySeries = inflationData.series.marketExpectation12m.values;
+const realSectorExpectation: MonthlySeries = inflationData.series.realSectorExpectation12m.values;
+
+const cpiPeriod = getLatestPeriod(cpi);
+const marketPeriod = getLatestPeriod(marketExpectation);
+const realSectorPeriod = getLatestPeriod(realSectorExpectation);
+
+export const turkeyInflationSnapshot = {
+  capturedAt: inflationData.updatedAt,
+  sourceLabel: inflationData.source,
+  cpiPeriodLabel: formatPeriod(cpiPeriod),
+  officialReleaseLabel: `TÜİK ${formatPeriod(cpiPeriod)} TÜFE`,
+  officialMonthlyRate: getIndexChange(cpi, cpiPeriod, 1),
+  officialAnnualRate: getIndexChange(cpi, cpiPeriod, 12),
+  coreBAnnualRate: getIndexChange(coreB, getLatestPeriod(coreB), 12),
+  marketExpectation12m: marketExpectation[marketPeriod],
+  realSectorExpectation12m: realSectorExpectation[realSectorPeriod],
 };
 
+/** TÜİK bir ayın TÜFE'sini sonraki ayın başında yayımlar, ayın 10'una kadar güncelleme payı var. */
+export function isInflationDataStale(now: Date, latestPeriod = cpiPeriod) {
+  const currentPeriod = now.toISOString().slice(0, 7);
+  const expectedPeriod = shiftPeriod(currentPeriod, now.getUTCDate() >= 10 ? -1 : -2);
+
+  return latestPeriod < expectedPeriod;
+}
+
 export function getInflationModelCatalog(): InflationModelDefinition[] {
-  const recentThreeMonthMonthlyAverage = getRecentMonthlyAverage(
-    turkeyInflationSnapshot.recentSeries,
-    3,
+  const recentThreeMonthMonthlyAverage = average(
+    [0, -1, -2].map((offset) => getIndexChange(cpi, shiftPeriod(cpiPeriod, offset), 1)),
   );
   const recentThreeMonthAnnualized = annualizeMonthlyRate(
     recentThreeMonthMonthlyAverage,
@@ -142,17 +109,17 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       label: "TCMB piyasa beklentisi",
       shortLabel: "Beklenti",
       family: "expectation",
-      annualRate: turkeyInflationSnapshot.expectations.marketParticipants12m,
+      annualRate: turkeyInflationSnapshot.marketExpectation12m,
       monthlyEquivalentRate: roundToTwo(
         annualEffectiveRateToMonthlyRate(
-          turkeyInflationSnapshot.expectations.marketParticipants12m,
+          turkeyInflationSnapshot.marketExpectation12m,
         ) * 100,
       ),
       formulaLabel: "12 ay sonrası piyasa katılımcıları beklentisi",
-      sourceLabel: "TCMB Piyasa Katılımcıları Anketi",
+      sourceLabel: `TCMB Piyasa Katılımcıları Anketi, ${formatPeriod(marketPeriod)}`,
       sourceUrl:
         "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB%2BTR/Main%2BMenu/Istatistikler/Egilim%2BAnketleri/Piyasa%2BKatilimcilari%2BAnketi/",
-      updatedAt: turkeyInflationSnapshot.expectations.updatedAt,
+      updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "Kısa ve orta vadede daha hızlı normalleşme bekleyen baz dışı yumuşama senaryosu.",
     },
@@ -164,8 +131,8 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       annualRate: officialAnnual,
       monthlyEquivalentRate: roundToTwo(annualEffectiveRateToMonthlyRate(officialAnnual) * 100),
       formulaLabel: "Son gerçekleşen yıllık TÜFE",
-      sourceLabel: "TÜİK TÜFE",
-      sourceUrl: "https://veriportali.tuik.gov.tr/tr/press/58296",
+      sourceLabel: `TÜİK TÜFE, ${formatPeriod(cpiPeriod)}`,
+      sourceUrl: inflationData.sourceUrl,
       updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "En son yayımlanan resmi yıllık TÜFE oranını doğrudan baz alan referans katman.",
@@ -180,8 +147,8 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
         annualEffectiveRateToMonthlyRate(smoothedTrendAnnual) * 100,
       ),
       formulaLabel: "0,6 x yıllık TÜFE + 0,4 x 3 aylık yıllıklandırılmış trend",
-      sourceLabel: "TÜİK TÜFE + trend modeli",
-      sourceUrl: "https://veriportali.tuik.gov.tr/tr/press/58296",
+      sourceLabel: `TÜİK TÜFE + trend modeli, ${formatPeriod(cpiPeriod)}`,
+      sourceUrl: inflationData.sourceUrl,
       updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "Son resmi oranla yakın dönem aylık ivmeyi birlikte okuyarak daha dengeli orta senaryo üretir.",
@@ -191,17 +158,17 @@ export function getInflationModelCatalog(): InflationModelDefinition[] {
       label: "Katı fiyatlama stresi",
       shortLabel: "Stres",
       family: "hybrid",
-      annualRate: turkeyInflationSnapshot.expectations.realSector12m,
+      annualRate: turkeyInflationSnapshot.realSectorExpectation12m,
       monthlyEquivalentRate: roundToTwo(
         annualEffectiveRateToMonthlyRate(
-          turkeyInflationSnapshot.expectations.realSector12m,
+          turkeyInflationSnapshot.realSectorExpectation12m,
         ) * 100,
       ),
       formulaLabel: "12 ay sonrası reel sektör enflasyon beklentisi",
-      sourceLabel: "TCMB Sektörel Enflasyon Beklentileri",
+      sourceLabel: `TCMB Sektörel Enflasyon Beklentileri, ${formatPeriod(realSectorPeriod)}`,
       sourceUrl:
         "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB%2BTR/Main%2BMenu/Istatistikler/Egilim%2BAnketleri/Sektorel%2BEnflasyon%2BBeklentileri/",
-      updatedAt: turkeyInflationSnapshot.expectations.updatedAt,
+      updatedAt: turkeyInflationSnapshot.capturedAt,
       description:
         "Fiyatlama davranışının daha katı kaldığı ve hedeflerin nominal olarak daha hızlı büyüdüğü üst bant.",
     },
@@ -221,5 +188,5 @@ export function getInflationReferenceHeadline() {
 }
 
 export function getInflationModelSummaryLine() {
-  return `${getInflationReferenceHeadline()}. Karşılaştırma bandı TCMB Mayıs 2026 beklentileri ve son 3 aylık TÜFE trendi ile üretilir.`;
+  return `${getInflationReferenceHeadline()}. Karşılaştırma bandı TCMB ${formatPeriod(marketPeriod)} beklentileri ve son 3 aylık TÜFE trendi ile üretilir.`;
 }
