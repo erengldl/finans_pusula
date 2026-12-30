@@ -245,3 +245,11 @@ test("loan calculator falls back cleanly when the loan market api fails", async 
   await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue("");
   await expectEmptyCalculationState(page);
 });
+
+test("share image renders as a png", async ({ request }) => {
+  const response = await request.get("/opengraph-image");
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("image/png");
+  expect((await response.body()).byteLength).toBeGreaterThan(1000);
+});
