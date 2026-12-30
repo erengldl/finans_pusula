@@ -37,8 +37,8 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 720 }}>
             <div
               style={{
-                display: "inline-flex",
-                width: "fit-content",
+                display: "flex",
+                alignSelf: "flex-start",
                 alignItems: "center",
                 gap: 10,
                 padding: "10px 16px",
@@ -128,7 +128,7 @@ export default function OpenGraphImage() {
                 height: 14,
                 borderRadius: 999,
                 background: "#38BDF8",
-                display: "inline-flex",
+                display: "flex",
               }}
             />
             Kaynak ve metodoloji görünür, varsayımlar açık.
