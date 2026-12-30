@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { useEffect, useState, type CSSProperties } from "react";
 
-import { NumberInput, parseTurkishNumber } from "@/components/NumberInput";
+import { formatNumberInput, NumberInput, parseTurkishNumber } from "@/components/NumberInput";
 import { formatCurrency } from "@/lib/formatters";
 import {
   cpiPeriods,
@@ -12,6 +13,7 @@ import {
   getPurchasingPower,
   getYearSuffix,
 } from "@/lib/purchasing-power";
+import { useIsClient } from "@/lib/use-is-client";
 
 const last = cpiValues.length - 1;
 const TEN_YEARS = 120;
@@ -35,9 +37,34 @@ const packOrder = Array.from({ length: PACKS }, (_, index) => {
   return rowFromBottom * PACKS_PER_ROW + (index % PACKS_PER_ROW);
 });
 
+type Choice = { index: number; amountText: string };
+
+/** "?ay=2016-11&tutar=10000" okur. Eksik veya bozuk değerin yerine örnek geçer. */
+function readChoice(search: string): Choice {
+  const params = new URLSearchParams(search);
+  const index = cpiPeriods.indexOf(params.get("ay") ?? "");
+
+  return {
+    index: index < 0 ? last - TEN_YEARS : index,
+    amountText: formatNumberInput((params.get("tutar") ?? "").slice(0, 10)) || "10.000",
+  };
+}
+
+function getShareUrl({ index, amountText }: Choice) {
+  const params = new URLSearchParams({
+    ay: cpiPeriods[index],
+    tutar: amountText.replaceAll(".", ""),
+  });
+
+  return `${window.location.origin}/?${params}`;
+}
+
 export function TimeValue() {
-  const [index, setIndex] = useState(last - TEN_YEARS);
-  const [amountText, setAmountText] = useState("10.000");
+  const [choice, setChoice] = useState<Choice>();
+  const [copyNote, setCopyNote] = useState("");
+  // Sayfa önceden üretiliyor. Adresteki seçim yalnızca tarayıcıda okunur.
+  const shared = readChoice(useIsClient() ? window.location.search : "");
+  const { index, amountText } = choice ?? shared;
   const amount = parseTurkishNumber(amountText) ?? 0;
   const { value, share, priceMultiple } = getPurchasingPower(amount, index);
   const date = formatPeriod(cpiPeriods[index]);
@@ -45,6 +72,31 @@ export function TimeValue() {
   const packsLeft = Math.round(share * PACKS);
   const valueText = formatCurrency(value, value > 0 && value < 100 ? 2 : 0);
   const priceChange = describePriceChange(priceMultiple);
+
+  useEffect(() => {
+    if (!choice) {
+      return;
+    }
+
+    // Safari, etiket sürüklenirken art arda gelen adres değişikliklerini reddeder.
+    const timer = setTimeout(() => window.history.replaceState(null, "", getShareUrl(choice)), 300);
+
+    return () => clearTimeout(timer);
+  }, [choice]);
+
+  function choose(next: Partial<Choice>) {
+    setChoice({ index, amountText, ...next });
+    setCopyNote("");
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(getShareUrl({ index, amountText }));
+      setCopyNote("Bağlantı kopyalandı");
+    } catch {
+      setCopyNote("Kopyalanamadı, adres çubuğundaki bağlantıyı kullan");
+    }
+  }
 
   return (
     <section
@@ -61,7 +113,7 @@ export function TimeValue() {
               <NumberInput
                 aria-label="Kenara konan tutar, TL"
                 value={amountText}
-                onValueChange={setAmountText}
+                onValueChange={(next) => choose({ amountText: next })}
                 style={{ width: `${Math.max(5, amountText.length) + 1.2}ch` }}
                 className="rounded-md border-2 border-input bg-card px-1 text-center font-bold text-card-foreground"
               />{" "}
@@ -115,7 +167,7 @@ export function TimeValue() {
           min={0}
           max={last}
           value={index}
-          onChange={(event) => setIndex(Number(event.target.value))}
+          onChange={(event) => choose({ index: Number(event.target.value) })}
           aria-label="Paranın kenara konduğu ay"
           aria-valuetext={`${date}, bugünkü değeri o günün parasıyla ${valueText}`}
         />
@@ -141,6 +193,22 @@ export function TimeValue() {
         <p className="wrap text-base">
           Sarı etiketi kaydır veya bir yıla dokun. Kaynak: TÜİK TÜFE, TCMB EVDS üzerinden, son veri{" "}
           {formatPeriod(cpiPeriods[last])}.
+        </p>
+        <p className="wrap mt-1 flex flex-wrap items-center gap-x-4 text-base">
+          <button
+            type="button"
+            onClick={copyLink}
+            className="min-h-11 cursor-pointer font-medium underline underline-offset-4"
+          >
+            Bağlantıyı kopyala
+          </button>
+          <span role="status">{copyNote}</span>
+        </p>
+        <p className="wrap mt-2 text-lg">
+          Fiyatlardaki bu artışı kim öngördü?{" "}
+          <Link href="/karne" className="inline-block py-2 font-medium underline underline-offset-4">
+            Tahminlerin karnesine bak
+          </Link>
         </p>
       </div>
     </section>
