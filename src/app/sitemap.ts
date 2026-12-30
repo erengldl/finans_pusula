@@ -2,13 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { getSiteUrl } from "@/lib/site-url";
 
-const routes = [
-  "/",
-  "/calculators/compound-interest",
-  "/calculators/simple-interest",
-  "/calculators/investment-return",
-  "/calculators/loan",
-];
+const routes = ["/", "/karne", "/kredi", "/yontem"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const siteUrl = getSiteUrl();
@@ -17,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return routes.map((route) => ({
     url: new URL(route, siteUrl).toString(),
     lastModified: now,
-    changeFrequency: route === "/" ? "weekly" : "monthly",
+    changeFrequency: "monthly",
     priority: route === "/" ? 1 : 0.8,
   }));
 }

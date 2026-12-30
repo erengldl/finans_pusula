@@ -2,15 +2,15 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Finans Pusula",
-    short_name: "Finans Pusula",
+    name: "Enflasyon Karnesi",
+    short_name: "Enflasyon Karnesi",
     description:
-      "Kredi, birikim, yatırım ve enflasyon etkisini sade ekranlarla hesapla.",
+      "Kenara koyduğun para bugün ne kadar eder, enflasyon tahminleri ne kadar tuttu?",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#F7F5F0",
-    theme_color: "#0F172A",
+    background_color: "#dfece6",
+    theme_color: "#0d3f35",
     icons: [
       {
         src: "/icon.png",

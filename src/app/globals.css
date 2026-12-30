@@ -1,22 +1,65 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #111111;
-  --card: #ffffff;
-  --card-foreground: #111111;
-  --primary: #111111;
+  color-scheme: light dark;
+  --background: #dfece6;
+  --foreground: #0d2f28;
+  --card: #f7fbf9;
+  --card-foreground: #0d2f28;
+  --primary: #0d3f35;
   --primary-foreground: #ffffff;
-  --secondary: #f8f8f8;
-  --secondary-foreground: #111111;
-  --muted: #f8f8f8;
-  --muted-foreground: #525252;
-  --border: #e5e7eb;
-  --input: #e5e7eb;
-  --ring: #111111;
-  --positive: #16a34a;
-  --negative: #dc2626;
-  --radius: 0.875rem;
+  --secondary: #cfe1d9;
+  --secondary-foreground: #0d2f28;
+  --muted: #cfe1d9;
+  --muted-foreground: #37584f;
+  --border: #b3ccc1;
+  --input: #5f8175;
+  --ring: #0d3f35;
+  --positive: #0b6a50;
+  --negative: #a82a1b;
+  /* Fiyat eğrisi, raf ve etiket */
+  --curve: #0d3f35;
+  --curve-past: #8fbfae;
+  --strip: #0d3f35;
+  --strip-foreground: #e6f3ee;
+  --tag: #ffd42e;
+  --tag-foreground: #1b1f1c;
+  --pack: #d8432c;
+  --pack-band: #fff6ea;
+  --pack-empty: #c9dcd3;
+  /* Grafik serileri, renk körlüğü denetiminden geçti */
+  --chart-1: #0f7f60;
+  --chart-2: #d8432c;
+  --chart-3: #3a62b8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0c211c;
+    --foreground: #e6f2ec;
+    --card: #14332b;
+    --card-foreground: #e6f2ec;
+    --primary: #ffd42e;
+    --primary-foreground: #1b1f1c;
+    --secondary: #1b4037;
+    --secondary-foreground: #e6f2ec;
+    --muted: #1b4037;
+    --muted-foreground: #a9c7bc;
+    --border: #2a5447;
+    --input: #64907f;
+    --ring: #ffd42e;
+    --positive: #6fd3ab;
+    --negative: #ff9d8c;
+    --curve: #26775f;
+    --curve-past: #17453a;
+    --strip: #26775f;
+    --strip-foreground: #f1faf6;
+    --pack: #e8674f;
+    --pack-empty: #1b3d34;
+    --chart-1: #2fa37f;
+    --chart-2: #e8674f;
+    --chart-3: #6d92e0;
+  }
 }
 
 @theme inline {
@@ -35,36 +78,291 @@
   --color-ring: var(--ring);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sora), var(--font-manrope), ui-sans-serif, sans-serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
+  --color-tag: var(--tag);
+  --color-tag-foreground: var(--tag-foreground);
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-instrument), ui-sans-serif, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
 }
 
-* {
-  border-color: var(--border);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--tag);
+    color: var(--tag-foreground);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-feature-settings: "ss01" 1, "cv03" 1;
+@layer components {
+  .wrap {
+    width: min(76rem, 100% - 2.5rem);
+    margin-inline: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .data-table :is(th, td) {
+    padding: 0.625rem 0.75rem 0.625rem 0;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    font-weight: 400;
+  }
+
+  .data-table :is(th, td):first-child {
+    text-align: left;
+  }
+
+  .data-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  .data-table thead th {
+    border-bottom: 2px solid var(--foreground);
+    color: var(--muted-foreground);
+    vertical-align: bottom;
+    line-height: 1.3;
+  }
+
+  .data-table td {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Paranın değeri: fiyat eğrisi, raf ve tarihi taşıyan fiyat etiketi */
+  .time-value {
+    --edge: 16px;
+    --x: calc(var(--edge) + (100% - 2 * var(--edge)) * var(--p));
+  }
+
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(20, 1fr);
+    gap: 5px clamp(3px, 0.5vw, 6px);
+    border-bottom: 8px solid var(--curve);
+  }
+
+  .shelf i {
+    position: relative;
+    aspect-ratio: 0.8;
+    overflow: hidden;
+    border-radius: 3px 3px 1px 1px;
+    background: var(--pack-empty);
+  }
+
+  .shelf i::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      var(--pack) 34%,
+      var(--pack-band) 34% 68%,
+      var(--pack) 68%
+    );
+    transition:
+      transform 240ms cubic-bezier(0.3, 0.7, 0.3, 1),
+      opacity 160ms;
+  }
+
+  .shelf i[data-sold]::before {
+    transform: translateY(-60%);
+    opacity: 0;
+  }
+
+  .curve {
+    position: relative;
+    height: 230px;
+    margin-top: -64px;
+  }
+
+  .curve svg {
+    position: absolute;
+    inset: 0 var(--edge);
+    width: calc(100% - 2 * var(--edge));
+    height: 100%;
+  }
+
+  /* Eğri kenar boşluğunda bitmesin, ilk ve son değer ekranın kenarına kadar sürsün. */
+  .curve::before,
+  .curve::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: calc(var(--edge) + 1px);
+  }
+
+  .curve::before {
+    left: 0;
+    height: calc(var(--first) * 100%);
+    background: var(--curve-past);
+  }
+
+  .curve::after {
+    right: 0;
+    height: 100%;
+    background: var(--curve);
+  }
+
+  .curve-stem {
+    position: absolute;
+    z-index: 1;
+    bottom: 0;
+    left: var(--x);
+    width: 3px;
+    height: calc(var(--h) * 100%);
+    margin-left: -1.5px;
+    background: var(--tag);
+  }
+
+  .curve-stem::before {
+    content: "";
+    position: absolute;
+    top: -11px;
+    left: 50%;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    border: 4px solid var(--tag);
+    border-radius: 50%;
+    background: var(--curve);
+  }
+
+  .years {
+    position: relative;
+    height: 132px;
+    margin-top: -1px;
+    background: var(--strip);
+    color: var(--strip-foreground);
+  }
+
+  .years > span {
+    position: absolute;
+    bottom: 10px;
+    left: calc(var(--edge) + (100% - 2 * var(--edge)) * var(--at));
+    transform: translateX(-50%);
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  .price-tag {
+    --tag-width: 208px;
+    position: absolute;
+    z-index: 1;
+    top: 12px;
+    left: clamp(8px, var(--x) - var(--tag-width) / 2, 100% - var(--tag-width) - 8px);
+    width: var(--tag-width);
+    padding: 9px 12px 11px;
+    border-radius: 4px;
+    background: var(--tag);
+    color: var(--tag-foreground);
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .price-tag strong {
+    display: block;
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-stretch: 75%;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  .tag-arrow {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: var(--x);
+    margin-left: -11px;
+    border: 11px solid transparent;
+    border-top-width: 0;
+    border-bottom: 13px solid var(--tag);
+  }
+
+  .time-range {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    opacity: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+
+  .time-range::-webkit-slider-thumb {
+    appearance: none;
+    width: calc(2 * var(--edge));
+    height: 100%;
+  }
+
+  .time-range::-moz-range-thumb {
+    width: calc(2 * var(--edge));
+    height: 100%;
+    border: 0;
+  }
+
+  .time-range:focus-visible ~ .years .price-tag {
+    outline: 3px solid var(--strip-foreground);
+    outline-offset: 3px;
+  }
+
+  @media (min-width: 64rem) {
+    /* Soldaki yazı eğrinin alçak kısmının üstüne biner, ikisi tek görsel olur. */
+    .curve {
+      height: clamp(260px, 40svh, 380px);
+      margin-top: -150px;
+    }
+  }
+
 }
 
-::selection {
-  background: rgba(17, 17, 17, 0.12);
-  color: var(--foreground);
-}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 
-.font-display {
-  font-family: var(--font-display);
-  letter-spacing: -0.03em;
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
 }

@@ -1,6 +1,13 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
+import { formatCurrency } from "@/lib/formatters";
+import {
+  cpiPeriods,
+  cpiValues,
+  formatPeriod,
+  getPurchasingPower,
+  getYearSuffix,
+} from "@/lib/purchasing-power";
 
 export const size = {
   width: 1200,
@@ -9,7 +16,19 @@ export const size = {
 
 export const contentType = "image/png";
 
+const last = cpiValues.length - 1;
+const start = last - 120;
+const CURVE_HEIGHT = 300;
+const points = cpiValues.map(
+  (value, index) =>
+    `L${((index / last) * size.width).toFixed(1)} ${(CURVE_HEIGHT * (1 - value / cpiValues[last])).toFixed(1)}`,
+);
+
 export default function OpenGraphImage() {
+  const period = cpiPeriods[start];
+  const x = (start / last) * size.width;
+  const y = CURVE_HEIGHT * (1 - cpiValues[start] / cpiValues[last]);
+
   return new ImageResponse(
     (
       <div
@@ -17,123 +36,28 @@ export default function OpenGraphImage() {
           width: "100%",
           height: "100%",
           display: "flex",
-          position: "relative",
           flexDirection: "column",
-          justifyContent: "space-between",
-          padding: 56,
-          color: "#F8FAFC",
-          background:
-            "radial-gradient(circle at top right, rgba(56,189,248,0.24), transparent 38%), linear-gradient(135deg, #0F172A 0%, #111827 52%, #1F2937 100%)",
+          padding: "52px 64px",
+          background: "#dfece6",
+          color: "#0d2f28",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            gap: 24,
-          }}
+        <svg
+          width={size.width}
+          height={CURVE_HEIGHT}
+          viewBox={`0 0 ${size.width} ${CURVE_HEIGHT}`}
+          style={{ position: "absolute", left: 0, bottom: 0 }}
         >
-          <div style={{ display: "flex", flexDirection: "column", gap: 18, maxWidth: 720 }}>
-            <div
-              style={{
-                display: "flex",
-                alignSelf: "flex-start",
-                alignItems: "center",
-                gap: 10,
-                padding: "10px 16px",
-                borderRadius: 999,
-                background: "rgba(15, 23, 42, 0.65)",
-                border: "1px solid rgba(148, 163, 184, 0.24)",
-                fontSize: 24,
-                fontWeight: 700,
-              }}
-            >
-              Finans Pusula
-            </div>
-            <div
-              style={{
-                fontSize: 64,
-                lineHeight: 1.02,
-                fontWeight: 800,
-                letterSpacing: -2,
-              }}
-            >
-              Kredi, birikim ve yatırım kararını tek ekranda gör.
-            </div>
-            <div
-              style={{
-                maxWidth: 760,
-                fontSize: 28,
-                lineHeight: 1.35,
-                color: "#CBD5E1",
-              }}
-            >
-              Enflasyon etkisini, referans oranları ve metodolojiyi açıkça gösteren sade hesaplayıcı.
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 14,
-              minWidth: 240,
-            }}
-          >
-            {[
-              ["Kredi", "Nominal ve bugünkü maliyet"],
-              ["Birikim", "Katkı zamanı ve getiri modeli"],
-              ["Yatırım", "Örnek hesaplama ve senin girdin"],
-            ].map(([title, body]) => (
-              <div
-                key={title}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 8,
-                  padding: "18px 20px",
-                  borderRadius: 24,
-                  background: "rgba(15, 23, 42, 0.45)",
-                  border: "1px solid rgba(148, 163, 184, 0.18)",
-                }}
-              >
-                <div style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>
-                <div style={{ fontSize: 18, lineHeight: 1.35, color: "#CBD5E1" }}>{body}</div>
-              </div>
-            ))}
-          </div>
+          <path d={`M0 ${CURVE_HEIGHT}${points.join("")}V${CURVE_HEIGHT}Z`} fill="#0d3f35" />
+          <circle cx={x} cy={y - 4} r="15" fill="#0d3f35" stroke="#ffd42e" strokeWidth="7" />
+        </svg>
+        <div style={{ fontSize: 30 }}>Enflasyon Karnesi</div>
+        <div style={{ marginTop: 34, fontSize: 38 }}>
+          {`${formatPeriod(period)}${getYearSuffix(Number(period.slice(0, 4)))} kenara konan 10.000 TL,`}
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-end",
-            gap: 24,
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-              gap: 12,
-              alignItems: "center",
-              fontSize: 20,
-              color: "#CBD5E1",
-            }}
-          >
-            <span
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: 999,
-                background: "#38BDF8",
-                display: "flex",
-              }}
-            />
-            Kaynak ve metodoloji görünür, varsayımlar açık.
-          </div>
-          <div style={{ fontSize: 22, color: "#E2E8F0", fontWeight: 700 }}>finanspusula.app</div>
+        <div style={{ fontSize: 38 }}>bugün o günün parasıyla</div>
+        <div style={{ fontSize: 170, lineHeight: 1.15, letterSpacing: -6 }}>
+          {formatCurrency(getPurchasingPower(10_000, start).value)}
         </div>
       </div>
     ),

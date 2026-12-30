@@ -6,6 +6,7 @@ import {
   calculateLoan,
   calculateRegularGrowth,
   calculateTargetGrowth,
+  getRealContributions,
 } from "@/lib/finance";
 import { loanSchema, regularGrowthSchema, targetGrowthSchema } from "@/lib/validation";
 
@@ -53,6 +54,22 @@ const loanBaseInput = {
 describe("finance engine", () => {
   it("converts an annual effective rate to a monthly rate", () => {
     expect(annualEffectiveRateToMonthlyRate(12)).toBeCloseTo(0.00948879, 6);
+  });
+
+  it("shows no real gain when the return only matches inflation", () => {
+    for (const contributionTiming of ["beginning", "end"] as const) {
+      const input = {
+        ...regularBaseInput,
+        contributionTiming,
+        inflation: { enabled: true, annualRate: regularBaseInput.annualRate },
+      };
+      const result = calculateRegularGrowth("compound", input);
+
+      expect(getRealContributions(result, input.initialAmount, 30)).toBeCloseTo(
+        result.realValue!,
+        -1,
+      );
+    }
   });
 
   it("supports contribution timing on compound growth", () => {

@@ -1,3 +1,5 @@
+import type { ZodError } from "zod";
+
 export function parseOptionalNumber(value: unknown) {
   if (value === "" || value === null || value === undefined) {
     return undefined;
@@ -35,4 +37,15 @@ export function toGrowthInput<T extends InflationFormValues & { contributionIncr
     ...toLoanInput(values),
     contributionIncreaseRate: values.contributionIncreaseRate ?? 0,
   };
+}
+
+/** Her alanın ilk hata mesajını alan adıyla verir. */
+export function getFieldErrors(error?: ZodError) {
+  const messages: Record<string, string | undefined> = {};
+
+  for (const { path, message } of error?.issues ?? []) {
+    messages[String(path[0])] ??= message;
+  }
+
+  return messages;
 }

@@ -70,7 +70,9 @@ def backtest(cpi, survey):
             "survey": survey[month],
         }
         errors = {name: forecast - actual for name, forecast in forecasts.items()}
-        rows.append({"month": month, "target": target, "actual": actual, "errors": errors})
+        rows.append(
+            {"month": month, "target": target, "actual": actual, "forecasts": forecasts, "errors": errors}
+        )
     return rows
 
 
@@ -111,12 +113,17 @@ def build_result(data):
             "lastAnnual": forecast_last_annual(cpi, next_month),
             "trend": forecast_trend(cpi, next_month),
         },
+        # Sitedeki grafik için: tahmin edilen ay, gerçekleşen ve üç tahmin
+        "months": [{"target": r["target"], "actual": r["actual"], **r["forecasts"]} for r in rows],
     }
 
 
 def main():
     result = build_result(json.loads(DATA_FILE.read_text(encoding="utf-8")))
-    RESULT_FILE.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8", newline="\n")
+    # Ayların her biri tek satırda dursun, veri değişince fark okunabilsin.
+    months = ",\n    ".join(json.dumps(row) for row in result["months"])
+    text = json.dumps({**result, "months": []}, indent=2).replace('"months": []', f'"months": [\n    {months}\n  ]')
+    RESULT_FILE.write_text(text + "\n", encoding="utf-8", newline="\n")
     for name, period in result["periods"].items():
         print(f"\n{name}: {period['firstTarget']} - {period['lastTarget']}, {period['months']} ay")
         for method, score in period["methods"].items():

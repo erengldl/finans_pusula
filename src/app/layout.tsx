@@ -1,30 +1,36 @@
 import type { Metadata } from "next";
-import { Manrope, Sora } from "next/font/google";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
+
+import { SiteFooter } from "@/components/SiteFooter";
+import { SiteHeader } from "@/components/SiteHeader";
 import { getSiteUrlObject } from "@/lib/site-url";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz", "wdth"],
   display: "swap",
 });
 
-const sora = Sora({
-  variable: "--font-sora",
-  subsets: ["latin"],
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
+  subsets: ["latin", "latin-ext"],
   display: "swap",
 });
+
+const description =
+  "Kenara koyduğun para bugün ne kadar eder, enflasyon tahminleri ne kadar tuttu, kredi gerçekte kaça gelir? TÜİK ve TCMB verisiyle hesapla.";
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrlObject(),
-  applicationName: "Finans Pusula",
+  applicationName: "Enflasyon Karnesi",
   title: {
-    default: "Finans Pusula",
-    template: "%s | Finans Pusula",
+    default: "Enflasyon Karnesi",
+    template: "%s | Enflasyon Karnesi",
   },
-  description:
-    "Kredi, birikim, yatırım ve enflasyon etkisini sade ekranlarla hesapla; sonuçları karşılaştır, planını netleştir.",
+  description,
   icons: {
     icon: "/icon.png",
     apple: "/apple-icon.png",
@@ -32,17 +38,12 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   openGraph: {
     type: "website",
-    siteName: "Finans Pusula",
-    title: "Finans Pusula",
-    description:
-      "Kredi, birikim, yatırım ve enflasyon etkisini sade ekranlarla hesapla.",
+    locale: "tr_TR",
+    siteName: "Enflasyon Karnesi",
     images: ["/opengraph-image"],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Finans Pusula",
-    description:
-      "Kredi, birikim, yatırım ve enflasyon etkisini sade ekranlarla hesapla.",
     images: ["/opengraph-image"],
   },
 };
@@ -55,10 +56,20 @@ export default function RootLayout({
   return (
     <html
       lang="tr"
-      className={`${manrope.variable} ${sora.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${instrument.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col font-sans">
-        {children}
+        <a
+          href="#icerik"
+          className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-card focus:p-3"
+        >
+          İçeriğe geç
+        </a>
+        <SiteHeader />
+        <main id="icerik" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter />
         <Analytics />
       </body>
     </html>

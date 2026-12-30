@@ -2,8 +2,8 @@ import { z } from "zod";
 
 import { FINANCE_LIMITS } from "@/lib/finance";
 
-const invalidAmountMessage = "Geçerli bir tutar girin.";
-const invalidRateMessage = "Geçerli bir oran girin.";
+const invalidAmountMessage = "Geçerli bir tutar yaz.";
+const invalidRateMessage = "Geçerli bir oran yaz.";
 
 function maxAmountMessage(max: number) {
   return `Tutar en fazla ${new Intl.NumberFormat("tr-TR").format(max)} TL olabilir.`;
@@ -103,7 +103,7 @@ const positiveYears = amountFromInput()
     maxYearsMessage(FINANCE_LIMITS.durations.years),
   );
 const positiveMonths = amountFromInput()
-  .refine((value) => Number.isInteger(value), "Vade tam ay olarak girilmeli.")
+  .refine((value) => Number.isInteger(value), "Vadeyi tam ay olarak yaz.")
   .refine((value) => value >= 1, "Vade en az 1 ay olmalı.")
   .refine(
     (value) => value <= FINANCE_LIMITS.durations.loanMonths,

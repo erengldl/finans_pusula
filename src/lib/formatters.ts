@@ -6,7 +6,7 @@ export function formatCurrency(value: number, maximumFractionDigits = 0) {
   return `${new Intl.NumberFormat("tr-TR", {
     maximumFractionDigits,
     minimumFractionDigits: maximumFractionDigits,
-  }).format(value)} TL`;
+  }).format(value)}\u00a0TL`;
 }
 
 export function formatCompactCurrency(value: number) {
@@ -14,10 +14,13 @@ export function formatCompactCurrency(value: number) {
     return "0 TL";
   }
 
-  return `${new Intl.NumberFormat("tr-TR", {
-    notation: "compact",
-    maximumFractionDigits: 1,
-  }).format(value)} TL`;
+  // Tarayıcının kısaltması "800 B" diyor. "B" bin mi milyar mı belli olmuyor.
+  const [divisor, unit] =
+    [[1e9, " mr"] as const, [1e6, " mn"] as const, [1e3, " bin"] as const].find(
+      ([limit]) => Math.abs(value) >= limit,
+    ) ?? ([1, ""] as const);
+
+  return `${formatNumber(value / divisor, 1)}${unit}\u00a0TL`;
 }
 
 export function formatPercent(value: number) {
@@ -30,13 +33,14 @@ export function formatPercent(value: number) {
   }).format(value)}`;
 }
 
-export function formatNumber(value: number, maximumFractionDigits = 0) {
+export function formatNumber(value: number, maximumFractionDigits = 0, minimumFractionDigits = 0) {
   if (!Number.isFinite(value)) {
     return "0";
   }
 
   return new Intl.NumberFormat("tr-TR", {
     maximumFractionDigits,
+    minimumFractionDigits,
   }).format(value);
 }
 
