@@ -1,4 +1,6 @@
-import type { LoanType } from "@/lib/finance";
+import loanRates from "@/data/loan-rates.json";
+import { annualEffectiveRateToMonthlyRate, type LoanType } from "@/lib/finance";
+import { formatDateLabel } from "@/lib/formatters";
 
 export type LoanReferenceIntegrationMode = "snapshot" | "evds";
 export type LoanBankIntegrationMode = "snapshot_linkout" | "partner_feed";
@@ -6,6 +8,7 @@ export type LoanBankIntegrationMode = "snapshot_linkout" | "partner_feed";
 export type LoanReferenceRate = {
   loanType: LoanType;
   label: string;
+  annualEffectiveRate: number;
   averageMonthlyRate: number;
   typicalFees: number;
   updatedAt: string;
@@ -53,46 +56,60 @@ export type LoanMarketSnapshot = {
   caveats: string[];
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+const loanRateDate = `${loanRates.weekEnding}T12:00:00+03:00`;
+
+export const loanRateWeekLabel = `${formatDateLabel(loanRateDate)} haftası`;
+
+/** 45 gün, ayda bir güncellemeye ve TCMB'nin bir haftalık yayın gecikmesine yeter. */
+export function isLoanRateStale(now: Date, rateDate = loanRateDate) {
+  return now.getTime() - new Date(rateDate).getTime() > 45 * DAY_MS;
+}
+
+/** TCMB oranı yıllık efektif yayımlar. 12'ye bölmek aylık faizi yüksek gösterirdi. */
+function getTcmbRate(loanType: LoanType) {
+  const { code, annualEffectiveRate } = loanRates.rates[loanType];
+
+  return {
+    annualEffectiveRate,
+    averageMonthlyRate:
+      Math.round(annualEffectiveRateToMonthlyRate(annualEffectiveRate) * 10_000) / 100,
+    updatedAt: loanRateDate,
+    sourceLabel: `TCMB, ${loanRateWeekLabel}`,
+    sourceUrl: loanRates.sourceUrl,
+    integrationMode: "evds" as const,
+    seriesCode: code,
+  };
+}
+
 export const loanMarketSeedMeta = {
   generatedAt: "2026-06-09T09:00:00+03:00",
   snapshotLabel: "Kredi seed snapshot'ı",
   liveIntegrationStatus:
-    "Kredi ekranı varsayılan olarak uygulama içi seed snapshot ile açılır. EVDS ve banka feed ayarları girildiğinde aynı ekran otomatik güncel veriyle çalışabilir.",
+    "Ortalama kredi faizi TCMB verisidir. Banka kartlarındaki oranlar Haziran 2026 tarihli örnek değerlerdir, gerçek teklif değildir.",
 };
 
 export const loanReferenceRatesSeed: LoanReferenceRate[] = [
   {
     loanType: "personal",
     label: "İhtiyaç Kredisi",
-    averageMonthlyRate: 3.29,
+    ...getTcmbRate("personal"),
     typicalFees: 3500,
-    updatedAt: loanMarketSeedMeta.generatedAt,
-    sourceLabel: "Seed örnek oran",
-    sourceUrl: "https://evds3.tcmb.gov.tr/",
     note: "Hızlı karşılaştırma için kullanılır; bankadan bankaya değişebilir.",
-    integrationMode: "snapshot",
   },
   {
     loanType: "vehicle",
     label: "Taşıt Kredisi",
-    averageMonthlyRate: 3.05,
+    ...getTcmbRate("vehicle"),
     typicalFees: 4200,
-    updatedAt: loanMarketSeedMeta.generatedAt,
-    sourceLabel: "Seed örnek oran",
-    sourceUrl: "https://evds3.tcmb.gov.tr/",
     note: "Ekspertiz, kasko ve ek masraflar ayrıca değişebilir.",
-    integrationMode: "snapshot",
   },
   {
     loanType: "mortgage",
     label: "Konut Kredisi",
-    averageMonthlyRate: 2.79,
+    ...getTcmbRate("mortgage"),
     typicalFees: 7500,
-    updatedAt: loanMarketSeedMeta.generatedAt,
-    sourceLabel: "Seed örnek oran",
-    sourceUrl: "https://evds3.tcmb.gov.tr/",
     note: "Ekspertiz, tapu ve bankaya özel ek koşullar dahil olmayabilir.",
-    integrationMode: "snapshot",
   },
 ];
 

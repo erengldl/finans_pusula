@@ -24,11 +24,11 @@ export function ReferenceOverviewSection() {
       <div className="flex max-w-3xl flex-col gap-3">
         <p className="text-sm font-semibold text-primary">Örnek veri merkezi</p>
         <h2 className="font-display text-2xl font-semibold text-foreground sm:text-3xl">
-          Hesaplamalarda kullanılan örnek oranları ve varsayımları gör
+          Hesaplamalarda kullanılan oranları ve varsayımları gör
         </h2>
         <p className="text-base leading-7 text-muted-foreground">
-          Bu bölümde kredi, yatırım ve enflasyon hesaplarında kullanılan örnek
-          varsayımları görürsün. Amaç, sonucu tek rakam yerine bir aralık içinde
+          Bu bölümde kredi, yatırım ve enflasyon hesaplarında kullanılan oranları
+          ve örnek varsayımları görürsün. Amaç, sonucu tek rakam yerine bir aralık içinde
           değerlendirmen için yardımcı olmaktır.
         </p>
       </div>
@@ -54,10 +54,10 @@ export function ReferenceOverviewSection() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Landmark className="size-5 text-primary" />
-              Örnek kredi oranları
+              Ortalama kredi faizleri
             </CardTitle>
             <CardDescription>
-              Kredi hesabını hızlı başlatmak için kullanabileceğin örnek aylık oranlar.
+              TCMB&apos;nin haftalık ortalamasından aylığa çevrilen oranlar. Vergi ve masraf içermez.
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3">
@@ -76,7 +76,7 @@ export function ReferenceOverviewSection() {
                   </p>
                 </div>
                 <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
-                  <span>Tipik masraf: {new Intl.NumberFormat("tr-TR").format(item.typicalFees)} TL</span>
+                  <span>Örnek masraf: {new Intl.NumberFormat("tr-TR").format(item.typicalFees)} TL</span>
                   <span>{item.sourceLabel}</span>
                 </div>
               </div>

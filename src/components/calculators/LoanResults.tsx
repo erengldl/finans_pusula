@@ -25,10 +25,9 @@ type LoanResultsProps = {
   values: LoanFormValues;
   result: LoanResult;
   referenceRate: LoanReferenceRate;
-  marketStatus: string;
 };
 
-export function LoanResults({ values, result, referenceRate, marketStatus }: LoanResultsProps) {
+export function LoanResults({ values, result, referenceRate }: LoanResultsProps) {
   const [showSchedule, setShowSchedule] = useState(false);
   const isExample =
     values.monthlyRate === referenceRate.averageMonthlyRate &&
@@ -43,11 +42,11 @@ export function LoanResults({ values, result, referenceRate, marketStatus }: Loa
         <CardContent className="space-y-2 text-sm leading-6 text-muted-foreground">
           <p>
             {isExample
-              ? "Referans aylık oran ve tipik masraf kullanılıyor."
+              ? "TCMB ortalama faizi ve örnek masraf kullanılıyor."
               : "Aylık faiz veya masraf manuel olarak değiştirilmiş."}
           </p>
           <p>
-            Referans oran: {formatPercent(referenceRate.averageMonthlyRate)} / masraf:{" "}
+            TCMB ortalaması: aylık {formatPercent(referenceRate.averageMonthlyRate)} / örnek masraf:{" "}
             {formatCurrency(referenceRate.typicalFees)}
           </p>
           <p>
@@ -58,7 +57,9 @@ export function LoanResults({ values, result, referenceRate, marketStatus }: Loa
                 )} aylık`
               : "Kapalı"}
           </p>
-          <p className="text-xs leading-5 text-muted-foreground">{marketStatus}</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Kaynak: {referenceRate.sourceLabel}. Vergi içermez.
+          </p>
         </CardContent>
       </Card>
 

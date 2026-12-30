@@ -16,6 +16,7 @@ const loanTypeSchema = z.enum(["personal", "vehicle", "mortgage"]);
 const loanReferenceRateSchema = z.object({
   loanType: loanTypeSchema,
   label: z.string(),
+  annualEffectiveRate: z.number(),
   averageMonthlyRate: z.number(),
   typicalFees: z.number(),
   updatedAt: z.string(),

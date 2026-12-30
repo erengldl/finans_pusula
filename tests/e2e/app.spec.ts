@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import loanRates from "../../src/data/loan-rates.json" with { type: "json" };
+
 const calculatorRoutes = [
   ["/calculators/compound-interest", "Bileşik Faiz Hesaplama"],
   ["/calculators/simple-interest", "Basit Faiz Hesaplama"],
@@ -181,7 +183,11 @@ test("loan calculator keeps reference inputs empty until explicit apply, then ca
   await expect(page.getByText("Hesaplanıyor...")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Güncel oranı kullan" }).click();
-  await expect(page.getByLabel("Aylık faiz oranı")).not.toHaveValue("");
+  const vehicleRate = loanRates.rates.vehicle.annualEffectiveRate;
+  const monthlyRate = (Math.pow(1 + vehicleRate / 100, 1 / 12) - 1) * 100;
+  await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue(
+    String(Math.round(monthlyRate * 100) / 100),
+  );
   await expect(page.getByLabel("Masraf / sigorta")).not.toHaveValue("");
 
   await page.getByLabel("Kredi tutarı").fill("250000");
@@ -220,30 +226,19 @@ test("mobile viewport stays within the horizontal bounds", async ({ page }) => {
   }
 });
 
-test("loan calculator falls back cleanly when the loan market api fails", async ({ page }) => {
-  let marketRequestCount = 0;
+test("loan calculator dates the TCMB rate and warns once it gets old", async ({ page }) => {
+  const weekEnding = new Date(`${loanRates.weekEnding}T12:00:00+03:00`);
+  const daysLater = (days: number) => new Date(weekEnding.getTime() + days * 24 * 60 * 60 * 1000);
+  const warning = page.getByText("Bu oran güncel olmayabilir.");
 
-  page.on("request", (request) => {
-    if (request.url().includes("/api/reference/loan-market")) {
-      marketRequestCount += 1;
-    }
-  });
-
-  await page.route("**/api/reference/loan-market", async (route) => {
-    await route.fulfill({
-      status: 500,
-      contentType: "application/json",
-      body: JSON.stringify({ error: "boom" }),
-    });
-  });
-
+  await page.clock.setFixedTime(daysLater(45));
   await page.goto("/calculators/loan");
-  await expect.poll(() => marketRequestCount).toBeGreaterThan(0);
-  await expect(
-    page.getByText("Güncel kredi verisi yüklenemedi."),
-  ).toBeVisible();
-  await expect(page.getByLabel("Aylık faiz oranı")).toHaveValue("");
-  await expectEmptyCalculationState(page);
+  await expect(page.getByText(/Kaynak: TCMB, .+ haftası/)).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
+  await page.clock.setFixedTime(daysLater(46));
+  await page.reload();
+  await expect(warning).toBeVisible();
 });
 
 test("share image renders as a png", async ({ request }) => {
