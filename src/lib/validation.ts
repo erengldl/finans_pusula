@@ -97,6 +97,7 @@ const nonNegativeRate = rateFromInput()
     maxRateMessage(FINANCE_LIMITS.rates.annual),
   );
 const positiveYears = amountFromInput()
+  .refine((value) => Number.isInteger(value), "Süreyi tam yıl olarak yaz.")
   .refine((value) => value > 0, "Süre 0'dan büyük olmalı.")
   .refine(
     (value) => value <= FINANCE_LIMITS.durations.years,

@@ -5,18 +5,19 @@ export function parseTurkishNumber(text: string) {
   return text === "" ? undefined : Number(text.replaceAll(".", "").replace(",", "."));
 }
 
-/** Yazılanı Türkçe sayı biçimine sokar. Ondalıklı alanlarda klavyenin noktası virgül sayılır. */
+/**
+ * Yazılanı Türkçe sayı biçimine sokar. Tutarda nokta binlik ayırır, virgülden sonrası kuruştur.
+ * `decimals` verilen alanlarda klavyenin noktası virgül sayılır.
+ */
 export function formatNumberInput(text: string, decimals = 0) {
-  if (decimals === 0) {
-    const digits = text.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  const isAmount = decimals === 0;
+  const [whole, ...rest] = (isAmount ? text : text.replaceAll(".", ","))
+    .replace(/[^\d,]/g, "")
+    .split(",");
+  const digits = whole.replace(/^0+(?=\d)/, "");
+  const fraction = rest.length > 0 ? `,${rest.join("").slice(0, decimals || 2)}` : "";
 
-    return digits.replace(/\B(?=(\d{3})+$)/g, ".");
-  }
-
-  const [whole, ...rest] = text.replaceAll(".", ",").replace(/[^\d,]/g, "").split(",");
-  const fraction = rest.length > 0 ? `,${rest.join("").slice(0, decimals)}` : "";
-
-  return `${whole.replace(/^0+(?=\d)/, "") || (fraction && "0")}${fraction}`;
+  return `${(isAmount ? digits.replace(/\B(?=(\d{3})+$)/g, ".") : digits) || (fraction && "0")}${fraction}`;
 }
 
 type NumberInputProps = Omit<ComponentProps<"input">, "value" | "onChange" | "type"> & {
