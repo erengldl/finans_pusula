@@ -19,10 +19,8 @@ import {
   getLoanReferenceRate,
   referenceSnapshotMeta,
   type InvestmentReferenceInstrument,
-  type LoanBankPartner,
   type LoanReferenceRate,
 } from "@/lib/reference-data";
-import { getLoanMarketSnapshot } from "@/lib/server/loan-market-store";
 
 export type ScenarioTone = "cautious" | "baseline" | "optimistic";
 
@@ -44,36 +42,6 @@ export type LoanForecastResponse = {
   liveIntegrationStatus: string;
   referenceRate: LoanReferenceRate;
   scenarios: LoanForecastScenario[];
-  caveats: string[];
-};
-
-export type LoanBankOffer = {
-  bankId: string;
-  bankName: string;
-  shortName: string;
-  logoPath: string;
-  monthlyRate: number;
-  monthlyPayment: number;
-  totalCost: number;
-  totalInterest: number;
-  extraFees: number;
-  differenceFromBest: number;
-  websiteUrl: string;
-  applicationUrl: string;
-  sourceLabel: string;
-  supportsOnlineApplication: boolean;
-  integrationMode: LoanBankPartner["integrationMode"];
-  note: string;
-  updatedAt: string;
-};
-
-export type LoanBankOffersResponse = {
-  generatedAt: string;
-  snapshotLabel: string;
-  liveIntegrationStatus: string;
-  referenceRate: LoanReferenceRate;
-  bestOfferId?: string;
-  offers: LoanBankOffer[];
   caveats: string[];
 };
 
@@ -196,62 +164,6 @@ export function buildLoanForecast(input: LoanInput): LoanForecastResponse {
     caveats: [
       "Masraf, sigorta ve kampanya koşulları bankaya göre değişebilir.",
       "Bu panel kişiye özel kredi onayı veya teklif tahmini üretmez.",
-    ],
-  };
-}
-
-export async function buildLoanBankOffers(input: LoanInput): Promise<LoanBankOffersResponse> {
-  const marketSnapshot = await getLoanMarketSnapshot({ allowAutoRefresh: true });
-  const referenceRate =
-    marketSnapshot.referenceRates.find((item) => item.loanType === input.loanType) ??
-    marketSnapshot.referenceRates[0];
-  const offers = marketSnapshot.bankPartners
-    .filter((bank) => bank.offers[input.loanType])
-    .map((bank) => {
-      const bankProfile = bank.offers[input.loanType];
-      const result = calculateLoan({
-        ...input,
-        monthlyRate: bankProfile.monthlyRate,
-        extraFees: bankProfile.typicalFees,
-      });
-
-      return {
-        bankId: bank.id,
-        bankName: bank.name,
-        shortName: bank.shortName,
-        logoPath: bank.logoPath,
-        monthlyRate: bankProfile.monthlyRate,
-        monthlyPayment: result.monthlyPayment,
-        totalCost: result.totalCost,
-        totalInterest: result.totalInterest,
-        extraFees: bankProfile.typicalFees,
-        differenceFromBest: 0,
-        websiteUrl: bank.websiteUrl,
-        applicationUrl: bank.applicationUrl,
-        sourceLabel: bank.sourceLabel,
-        supportsOnlineApplication: bank.supportsOnlineApplication,
-        integrationMode: bank.integrationMode,
-        note: bankProfile.note,
-        updatedAt: bank.updatedAt,
-      };
-    });
-
-  const sortedOffers = [...offers].sort((left, right) => left.totalCost - right.totalCost);
-  const bestOffer = sortedOffers[0];
-
-  return {
-    generatedAt: marketSnapshot.generatedAt,
-    snapshotLabel: marketSnapshot.snapshotLabel,
-    liveIntegrationStatus: marketSnapshot.liveIntegrationStatus,
-    referenceRate,
-    bestOfferId: bestOffer?.bankId,
-    offers: sortedOffers.map((offer) => ({
-      ...offer,
-      differenceFromBest: bestOffer ? offer.totalCost - bestOffer.totalCost : 0,
-    })),
-    caveats: [
-      "Listelenen oranlar ve masraflar ilk karşılaştırma içindir; kişisel teklif yerine geçmez.",
-      "Başvuru, tahsis ve kampanya doğrulaması bankanın kendi kanalında tamamlanır.",
     ],
   };
 }

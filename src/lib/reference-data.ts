@@ -7,20 +7,13 @@ import {
   turkeyInflationSnapshot,
 } from "@/lib/inflation-engine";
 import {
-  getSeedLoanBankPartners,
   getSeedLoanReferenceRate,
-  loanBankPartnersSeed,
   loanRateWeekLabel,
   loanReferenceRatesSeed,
-  type LoanBankPartner,
   type LoanReferenceRate,
 } from "@/lib/loan-market-data";
 
-export type {
-  LoanBankOfferProfile,
-  LoanBankPartner,
-  LoanReferenceRate,
-} from "@/lib/loan-market-data";
+export type { LoanReferenceRate } from "@/lib/loan-market-data";
 
 export type SnapshotMode = "curated_snapshot";
 
@@ -71,7 +64,6 @@ export type ReferenceOverview = {
   inflationModels: InflationModelDefinition[];
   providers: DataProvider[];
   loanRates: LoanReferenceRate[];
-  loanBankPartners: LoanBankPartner[];
   investments: InvestmentReferenceInstrument[];
   inflationPresets: InflationReferencePreset[];
   methodology: {
@@ -121,8 +113,6 @@ const providers: DataProvider[] = [
 ];
 
 export const loanReferenceRates: LoanReferenceRate[] = loanReferenceRatesSeed;
-
-export const loanBankPartners: LoanBankPartner[] = loanBankPartnersSeed;
 
 export const investmentReferenceInstruments: InvestmentReferenceInstrument[] = [
   {
@@ -237,10 +227,6 @@ export function getLoanReferenceRate(loanType: LoanType) {
   return getSeedLoanReferenceRate(loanType);
 }
 
-export function getLoanBankPartners(loanType: LoanType) {
-  return getSeedLoanBankPartners(loanType);
-}
-
 export function getInvestmentReferenceInstrument(id?: string) {
   if (!id) {
     return undefined;
@@ -296,7 +282,6 @@ export function getReferenceOverview(): ReferenceOverview {
     inflationModels,
     providers,
     loanRates: loanReferenceRates,
-    loanBankPartners,
     investments: investmentReferenceInstruments,
     inflationPresets: inflationReferencePresets,
     methodology: {
