@@ -13,6 +13,8 @@ import urllib.request
 from datetime import datetime
 from pathlib import Path
 
+import backtest_inflation
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_FILE = ROOT / "src" / "data" / "inflation.json"
 API_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/"
@@ -115,6 +117,7 @@ def main():
         json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
     )
     print(f"Yazıldı: {DATA_FILE.relative_to(ROOT)}")
+    backtest_inflation.main()
 
 
 if __name__ == "__main__":

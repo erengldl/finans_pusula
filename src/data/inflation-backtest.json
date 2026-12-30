@@ -1,0 +1,65 @@
+{
+  "periods": {
+    "all": {
+      "firstTarget": "2014-01",
+      "lastTarget": "2026-11",
+      "months": 155,
+      "methods": {
+        "lastAnnual": {
+          "meanAbsoluteError": 12.11,
+          "meanError": -1.99
+        },
+        "trend": {
+          "meanAbsoluteError": 12.73,
+          "meanError": -1.16
+        },
+        "survey": {
+          "meanAbsoluteError": 11.39,
+          "meanError": -10.72
+        }
+      }
+    },
+    "calm": {
+      "firstTarget": "2014-01",
+      "lastTarget": "2021-10",
+      "months": 94,
+      "methods": {
+        "lastAnnual": {
+          "meanAbsoluteError": 3.98,
+          "meanError": -1.28
+        },
+        "trend": {
+          "meanAbsoluteError": 4.3,
+          "meanError": -1.09
+        },
+        "survey": {
+          "meanAbsoluteError": 4.06,
+          "meanError": -2.96
+        }
+      }
+    },
+    "high": {
+      "firstTarget": "2021-11",
+      "lastTarget": "2026-11",
+      "months": 61,
+      "methods": {
+        "lastAnnual": {
+          "meanAbsoluteError": 24.64,
+          "meanError": -3.09
+        },
+        "trend": {
+          "meanAbsoluteError": 25.71,
+          "meanError": -1.25
+        },
+        "survey": {
+          "meanAbsoluteError": 22.69,
+          "meanError": -22.69
+        }
+      }
+    }
+  },
+  "currentForecasts": {
+    "lastAnnual": 30.08,
+    "trend": 27.85
+  }
+}
