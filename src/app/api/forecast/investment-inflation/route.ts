@@ -1,4 +1,5 @@
 import { investmentInflationForecastRequestSchema } from "@/lib/forecast-contracts";
+import { toGrowthInput } from "@/lib/form-utils";
 import {
   buildRegularInflationForecast,
   buildTargetInflationForecast,
@@ -23,19 +24,8 @@ export async function POST(request: Request) {
 
     return Response.json(
       buildRegularInflationForecast(kind, {
-        initialAmount: values.initialAmount,
-        monthlyContribution: values.monthlyContribution,
-        annualRate: values.annualRate,
-        years: values.years,
-        startMonth: values.startMonth,
-        startYear: values.startYear,
-        contributionTiming: values.contributionTiming,
-        contributionIncreaseType: values.contributionIncreaseType,
-        contributionIncreaseRate: values.contributionIncreaseRate ?? 0,
-        inflation: {
-          enabled: true,
-          annualRate: values.inflationRate,
-        },
+        ...toGrowthInput(values),
+        inflation: { enabled: true, annualRate: values.inflationRate },
       }),
     );
   }
@@ -44,19 +34,8 @@ export async function POST(request: Request) {
 
   return Response.json(
     buildTargetInflationForecast(kind, {
-      targetAmount: values.targetAmount,
-      currentAmount: values.currentAmount,
-      monthlyContribution: values.monthlyContribution,
-      annualRate: values.annualRate,
-      startMonth: values.startMonth,
-      startYear: values.startYear,
-      contributionTiming: values.contributionTiming,
-      contributionIncreaseType: values.contributionIncreaseType,
-      contributionIncreaseRate: values.contributionIncreaseRate ?? 0,
-      inflation: {
-        enabled: true,
-        annualRate: values.inflationRate,
-      },
+      ...toGrowthInput(values),
+      inflation: { enabled: true, annualRate: values.inflationRate },
     }),
   );
 }
