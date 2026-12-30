@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { DonutChart } from "@/components/DonutChart";
 import { InflationForecastPanel } from "@/components/InflationForecastPanel";
-import { LoanBankOffersPanel } from "@/components/LoanBankOffersPanel";
 import { LoanForecastPanel } from "@/components/LoanForecastPanel";
 import { PaymentScheduleTable } from "@/components/PaymentScheduleTable";
 import { ResultCard } from "@/components/ResultCard";
@@ -98,8 +97,6 @@ export function LoanResults({ values, result, referenceRate }: LoanResultsProps)
       <SectionCard title="Toplamın dağılımı">
         <DonutChart data={result.chartData} surface="loan" />
       </SectionCard>
-
-      <LoanBankOffersPanel values={values} />
 
       <LoanForecastPanel values={values} />
 

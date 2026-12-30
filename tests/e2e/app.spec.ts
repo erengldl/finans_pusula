@@ -200,9 +200,6 @@ test("loan calculator keeps reference inputs empty until explicit apply, then ca
   await page.getByRole("button", { name: "Tabloyu aç" }).click();
   await expect(page.getByRole("table")).toBeVisible();
 
-  const bankLink = page.getByRole("link", { name: "Banka sayfasına git" }).first();
-  await expect(bankLink).toHaveAttribute("href", /https?:\/\//);
-
   await page.getByRole("button", { name: "Sıfırla" }).click();
 
   await expect(page.getByLabel("Kredi tutarı")).toHaveValue("");

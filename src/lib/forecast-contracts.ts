@@ -12,10 +12,6 @@ export const loanForecastRequestSchema = z.object({
   values: loanSchema,
 });
 
-export const loanBankOffersRequestSchema = z.object({
-  values: loanSchema,
-});
-
 export const loanInflationForecastRequestSchema = z.object({
   values: loanSchema,
 });
@@ -57,7 +53,6 @@ export const investmentInflationForecastRequestSchema = z.discriminatedUnion("mo
 ]);
 
 export type LoanForecastRequest = z.infer<typeof loanForecastRequestSchema>;
-export type LoanBankOffersRequest = z.infer<typeof loanBankOffersRequestSchema>;
 export type InvestmentForecastRequest = z.infer<typeof investmentForecastRequestSchema>;
 export type LoanInflationForecastRequest = z.infer<typeof loanInflationForecastRequestSchema>;
 export type InvestmentInflationForecastRequest = z.infer<

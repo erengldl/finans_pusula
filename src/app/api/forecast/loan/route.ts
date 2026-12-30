@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   const { values } = parsed.data;
 
   return Response.json(
-    await buildLoanForecast({
+    buildLoanForecast({
       loanType: values.loanType,
       principal: values.principal,
       months: values.months,

@@ -24,10 +24,6 @@ vi.mock("@/components/LoanForecastPanel", () => ({
   LoanForecastPanel: () => <div data-testid="loan-forecast-panel" />,
 }));
 
-vi.mock("@/components/LoanBankOffersPanel", () => ({
-  LoanBankOffersPanel: () => <div data-testid="loan-bank-offers-panel" />,
-}));
-
 vi.mock("@/components/MonthlyRoadmap", () => ({
   MonthlyRoadmap: () => <div data-testid="monthly-roadmap" />,
 }));
