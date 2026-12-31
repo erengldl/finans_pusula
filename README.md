@@ -2,11 +2,13 @@
 
 Kenara konan para bugün ne kadar eder, enflasyon tahminleri ne kadar tuttu, kredi gerçekte kaça gelir? Sorulara TÜİK ve TCMB verisiyle cevap veren Türkçe web sitesi. Eski adı Finans Pusula.
 
-## Canlı Demo
+**Canlı site: [finans-pusula.vercel.app](https://finans-pusula.vercel.app)** (üyelik gerekmez) · [English summary](#english-summary)
 
-- Production deployment Vercel üzerinde çalışır.
-- Canonical/base URL `NEXT_PUBLIC_SITE_URL` ile belirlenir.
-- Ortalama kredi ve mevduat faizi TCMB verisidir.
+| Paranın değeri | Karne |
+|---|---|
+| ![Kasım 2020'de kenara konan 10.000 TL bugün o günün parasıyla 1.100 TL ediyor](docs/paranin-degeri.png) | ![Gerçekleşen yıllık TÜFE ile 12 ay önceki TCMB anketi tahmininin grafiği ve ortalama hata tablosu](docs/karne.png) |
+
+Ekran görüntüleri 31 Aralık 2026 tarihlidir.
 
 ## Sayfalar
 
@@ -131,3 +133,19 @@ Test kapsamı:
 - Bu uygulama finansal tavsiye vermez.
 - Kredi oranları ve masraflar yalnızca karşılaştırma amaçlıdır.
 - Enflasyon ve getiri varsayımları kullanıcı girdisine veya referans veri setine dayanır.
+
+## Yapay Zekâ Nasıl Kullanıldı?
+
+Kod yapay zekâ araçlarıyla yazıldı. Eren Güldalı projenin sorusuna ve kapsamına, sınamanın hata ölçüsüne ve dönemlerine, tasarım yönüne ve her değişikliğin yayına alınmasına karar verdi.
+
+## English Summary
+
+Enflasyon Karnesi ("Inflation Report Card") is a Turkish-language website built on data from the Central Bank of the Republic of Türkiye (EVDS) and TurkStat. It answers three questions:
+
+- What is money set aside in a past month worth today?
+- How far off were 12-month inflation forecasts?
+- What does a loan cost in today's money?
+
+Three forecasts were compared with actual annual inflation for 155 months (January 2014 - November 2026). Until October 2021 the mean absolute error was about 4 points for all three. Since November 2021 even the best one, the central bank's Survey of Market Participants, has missed by 22.7 points on average. Consecutive forecasts overlap, so small differences between methods may be chance.
+
+The code was written with AI tools. Eren Güldalı decided the question, the scope, the error metric, the comparison periods and the design direction.
