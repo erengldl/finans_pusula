@@ -45,6 +45,8 @@ python scripts/update_inflation_data.py
 
 Betik ek paket istemez (Python 3.10+). Eksik ay, geçersiz değer veya kaybolan geçmiş veri görürse dosyayı değiştirmez.
 
+`.github/workflows/veri-guncelle.yml` her ayın 6'sında iki veri betiğini de çalıştırır. Yeni veri varsa pull request açar, birleştirme elle yapılır. Çalışması için depoda `TCMB_EVDS_API_KEY` gizli değeri ve Actions ayarlarında pull request açma izni gerekir.
+
 ## Kredi ve Mevduat Faizi Verisi
 
 `src/data/loan-rates.json`, TCMB'nin haftalık [Kredi Faiz Oranları](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Haftalik/Kredi+Faiz+Oranlari/) ve [Mevduat Faiz Oranları](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Faiz+Istatistikleri/Haftalik/Mevduat+Faiz+Oranlari/) istatistiklerindeki son ortak haftayı tutar. Aynı anahtarla güncellenir:

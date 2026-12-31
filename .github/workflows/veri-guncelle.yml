@@ -1,0 +1,56 @@
+name: Aylık veri güncellemesi
+
+on:
+  schedule:
+    # Ayın 6'sı, Türkiye saatiyle 12:23. TÜİK önceki ayın TÜFE'sini ayın ilk günlerinde açıklar.
+    # GitHub, 60 gün hiç hareket olmayan açık depoda bu zamanlamayı kapatır.
+    - cron: "23 9 6 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # Kontrol'ü başlatmak için
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Veriyi çek
+        env:
+          TCMB_EVDS_API_KEY: ${{ secrets.TCMB_EVDS_API_KEY }}
+        run: |
+          set -o pipefail
+          python3 scripts/update_inflation_data.py | tee "$RUNNER_TEMP/ozet.txt"
+          python3 scripts/update_loan_rates.py | tee -a "$RUNNER_TEMP/ozet.txt"
+      - name: Veriyi sına
+        run: python3 -m unittest discover -s scripts
+      - name: Değiştiyse PR aç
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- src/data; then
+            echo "Yeni veri yok, PR açılmadı."
+            exit 0
+          fi
+
+          branch="veri/$(date +%F)-$GITHUB_RUN_ID"
+          title="Veriyi güncelle ($(date +%d.%m.%Y))"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "$title" -- src/data
+          git push origin "$branch"
+          # Botun gönderdiği dal Kontrol'ü kendiliğinden başlatmaz.
+          gh workflow run kontrol.yml --ref "$branch"
+
+          {
+            echo "TCMB EVDS'den yeni veri geldi. Kontrol yeşilse ve son aylar doğru görünüyorsa birleştir."
+            echo
+            echo '```text'
+            cat "$RUNNER_TEMP/ozet.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/govde.md"
+          gh pr create --base main --head "$branch" --title "$title" --body-file "$RUNNER_TEMP/govde.md"

@@ -1,6 +1,8 @@
 name: Kontrol
 
-on: push
+on:
+  push:
+  workflow_dispatch: # veri-guncelle.yml başlatır
 
 permissions:
   contents: read
